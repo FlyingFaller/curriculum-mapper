@@ -40,7 +40,16 @@ export const State = {
     get displayedSchedule() { return this.getSchedule(this.displayedScheduleId); },
     get isPreviewMode() { return this.displayedScheduleId !== this.activeScheduleId; },
 
-    // --- Offering & Cell State Helpers ---
+    _pruneTermBucket(schedule, termId) {
+        const bucket = schedule?.terms?.[termId];
+        if (!bucket) return;
+        if (bucket.active && bucket.active.length === 0) delete bucket.active;
+        if (bucket.lockedCourses && bucket.lockedCourses.length === 0) delete bucket.lockedCourses;
+        if (!bucket.locked) delete bucket.locked;
+        if (Object.keys(bucket).length === 0) delete schedule.terms[termId];
+    },
+
+    // --- Offering, Cell & Lock Helpers ---
     hasOffering(courseId, termId) {
         const course = this.getCourse(courseId);
         return Boolean(course?.offerings && termId in course.offerings);
@@ -49,6 +58,21 @@ export const State = {
     isCourseActive(courseId, termId, schedule = this.displayedSchedule) {
         return this.hasOffering(courseId, termId)
             && Boolean(schedule?.terms?.[termId]?.active?.includes(courseId));
+    },
+
+    isTermLocked(termId, schedule = this.displayedSchedule) {
+        return Boolean(schedule?.terms?.[termId]?.locked);
+    },
+
+    isCourseLocked(courseId, termId, schedule = this.displayedSchedule) {
+        return this.isCourseActive(courseId, termId, schedule)
+            && Boolean(schedule?.terms?.[termId]?.lockedCourses?.includes(courseId));
+    },
+
+    /** True if a course instance is locked via either its term or an individual card lock. */
+    isEffectivelyLocked(courseId, termId, schedule = this.displayedSchedule) {
+        if (!this.isCourseActive(courseId, termId, schedule)) return false;
+        return this.isTermLocked(termId, schedule) || this.isCourseLocked(courseId, termId, schedule);
     },
 
     /** Returns 'active', 'hidden', or null (not offered). */
@@ -66,16 +90,52 @@ export const State = {
         if (!schedule.terms) schedule.terms = {};
 
         if (isActive) {
-            if (!schedule.terms[termId]) schedule.terms[termId] = { active: [] };
-            if (schedule.terms[termId].active.includes(courseId)) return false;
-            schedule.terms[termId].active.push(courseId);
+            const bucket = (schedule.terms[termId] ??= {});
+            bucket.active ??= [];
+            if (bucket.active.includes(courseId)) return false;
+            bucket.active.push(courseId);
         } else {
             const bucket = schedule.terms[termId];
             if (!bucket?.active?.includes(courseId)) return false;
             bucket.active = bucket.active.filter(id => id !== courseId);
-            if (bucket.active.length === 0 && Object.keys(bucket).length === 1) {
-                delete schedule.terms[termId];
-            }
+            this._pruneTermBucket(schedule, termId);
+        }
+
+        if (this.schedules.includes(schedule)) schedule.lastModified = Date.now();
+        return true;
+    },
+
+    toggleTermLock(termId, schedule = this.activeSchedule) {
+        if (!schedule || !this.getTerm(termId)) return false;
+        if (!schedule.terms) schedule.terms = {};
+
+        const isLocked = this.isTermLocked(termId, schedule);
+        if (isLocked) {
+            delete schedule.terms[termId].locked;
+            this._pruneTermBucket(schedule, termId);
+        } else {
+            (schedule.terms[termId] ??= {}).locked = true;
+        }
+
+        if (this.schedules.includes(schedule)) schedule.lastModified = Date.now();
+        return true;
+    },
+
+    toggleCourseLock(courseId, termId, schedule = this.activeSchedule) {
+        if (!schedule || !this.hasOffering(courseId, termId) || this.isTermLocked(termId, schedule)) return false;
+        if (!schedule.terms) schedule.terms = {};
+
+        const isLocked = this.isCourseLocked(courseId, termId, schedule);
+        if (isLocked) {
+            const bucket = schedule.terms[termId];
+            bucket.lockedCourses = bucket.lockedCourses.filter(id => id !== courseId);
+            this._pruneTermBucket(schedule, termId);
+        } else {
+            // Auto-activate hidden card before locking
+            this.setCellActive(courseId, termId, true, schedule);
+            const bucket = (schedule.terms[termId] ??= {});
+            bucket.lockedCourses ??= [];
+            if (!bucket.lockedCourses.includes(courseId)) bucket.lockedCourses.push(courseId);
         }
 
         if (this.schedules.includes(schedule)) schedule.lastModified = Date.now();
@@ -121,11 +181,10 @@ export const State = {
         delete course.offerings[termId];
         [...this.schedules, ...this.generatedSchedules].forEach(sched => {
             const bucket = sched.terms?.[termId];
-            if (!bucket?.active) return;
-            bucket.active = bucket.active.filter(id => id !== courseId);
-            if (bucket.active.length === 0 && Object.keys(bucket).length === 1) {
-                delete sched.terms[termId];
-            }
+            if (!bucket) return;
+            if (bucket.active) bucket.active = bucket.active.filter(id => id !== courseId);
+            if (bucket.lockedCourses) bucket.lockedCourses = bucket.lockedCourses.filter(id => id !== courseId);
+            this._pruneTermBucket(sched, termId);
         });
     },
 
@@ -137,6 +196,7 @@ export const State = {
         [...this.schedules, ...this.generatedSchedules].forEach(sched => {
             Object.values(sched.terms || {}).forEach(bucket => {
                 if (bucket.active) bucket.active = bucket.active.map(id => id === oldId ? newId : id);
+                if (bucket.lockedCourses) bucket.lockedCourses = bucket.lockedCourses.map(id => id === oldId ? newId : id);
             });
         });
 
@@ -154,11 +214,9 @@ export const State = {
         [...this.schedules, ...this.generatedSchedules].forEach(sched => {
             Object.keys(sched.terms || {}).forEach(tId => {
                 const bucket = sched.terms[tId];
-                if (!bucket.active) return;
-                bucket.active = bucket.active.filter(id => id !== courseId);
-                if (bucket.active.length === 0 && Object.keys(bucket).length === 1) {
-                    delete sched.terms[tId];
-                }
+                if (bucket.active) bucket.active = bucket.active.filter(id => id !== courseId);
+                if (bucket.lockedCourses) bucket.lockedCourses = bucket.lockedCourses.filter(id => id !== courseId);
+                this._pruneTermBucket(sched, tId);
             });
         });
 

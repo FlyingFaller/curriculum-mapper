@@ -1,6 +1,6 @@
 /**
  * Relational Validation Engine.
- * Executes graph traversals across prerequisite and corequisite arrays to 
+ * Executes graph traversals across prerequisite and corequisite arrays to
  * map dependencies and calculate timing/missing sequence errors.
  */
 
@@ -55,19 +55,24 @@ export const HoverEngine = {
             const cData = State.getCourse(curr.cid);
             if (!cData) continue;
 
+            const currTermId = State.terms[curr.termIdx].id;
+            const isCurrLocked = State.isEffectivelyLocked(curr.cid, currTermId);
+
             const activePrereqs = cData.prereqs.filter(req => !State.whitelist.includes(req));
             activePrereqs.forEach(reqId => {
                 const instances = this.getValidInstances(reqId);
                 if (instances.length === 0) {
-                    if (curr.cid === hoverCid) status.hasMissError = true;
+                    if (curr.cid === hoverCid && !isCurrLocked) status.hasMissError = true;
                 } else {
                     const validInstances = instances.filter(tIdx => tIdx < curr.termIdx);
                     const invalidInstances = instances.filter(tIdx => tIdx >= curr.termIdx);
 
-                    invalidInstances.forEach(tIdx => this._setHighlight(highlights, `${reqId}::${State.terms[tIdx].id}`, 'errorTemp'));
+                    if (!isCurrLocked) {
+                        invalidInstances.forEach(tIdx => this._setHighlight(highlights, `${reqId}::${State.terms[tIdx].id}`, 'errorTemp'));
+                    }
 
                     if (validInstances.length === 0) {
-                        if (curr.cid === hoverCid) status.hasTempError = true;
+                        if (curr.cid === hoverCid && !isCurrLocked) status.hasTempError = true;
                     } else {
                         validInstances.forEach(tIdx => {
                             const hlSemantic = curr.depth === 1 ? 'immediatePrereq' : 'secondaryPrereq';
@@ -86,15 +91,17 @@ export const HoverEngine = {
                 activeCoreqs.forEach(reqId => {
                     const instances = this.getValidInstances(reqId);
                     if (instances.length === 0) {
-                        status.hasMissError = true;
+                        if (!isCurrLocked) status.hasMissError = true;
                     } else {
                         const validCo = instances.filter(tIdx => tIdx <= curr.termIdx);
                         const invalidCo = instances.filter(tIdx => tIdx > curr.termIdx);
 
-                        invalidCo.forEach(tIdx => this._setHighlight(highlights, `${reqId}::${State.terms[tIdx].id}`, 'errorTemp'));
+                        if (!isCurrLocked) {
+                            invalidCo.forEach(tIdx => this._setHighlight(highlights, `${reqId}::${State.terms[tIdx].id}`, 'errorTemp'));
+                        }
 
                         if (validCo.length === 0) {
-                            status.hasTempError = true;
+                            if (!isCurrLocked) status.hasTempError = true;
                         } else {
                             validCo.forEach(tIdx => this._setHighlight(highlights, `${reqId}::${State.terms[tIdx].id}`, 'corequisite'));
                             if (!preVisited.has(reqId)) {
@@ -124,7 +131,12 @@ export const HoverEngine = {
                     const validInstances = instances.filter(tIdx => isCoreq ? tIdx >= curr.termIdx : tIdx > curr.termIdx);
                     const invalidInstances = instances.filter(tIdx => isCoreq ? tIdx < curr.termIdx : tIdx <= curr.termIdx);
 
-                    invalidInstances.forEach(tIdx => this._setHighlight(highlights, `${potentialPost.id}::${State.terms[tIdx].id}`, 'errorTemp'));
+                    invalidInstances.forEach(tIdx => {
+                        const targetTermId = State.terms[tIdx].id;
+                        if (!State.isEffectivelyLocked(potentialPost.id, targetTermId)) {
+                            this._setHighlight(highlights, `${potentialPost.id}::${targetTermId}`, 'errorTemp');
+                        }
+                    });
                     validInstances.forEach(tIdx => this._setHighlight(highlights, `${potentialPost.id}::${State.terms[tIdx].id}`, 'postrequisite'));
 
                     if (!postVisited.has(potentialPost.id) && validInstances.length > 0) {

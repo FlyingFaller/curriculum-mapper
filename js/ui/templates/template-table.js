@@ -83,6 +83,8 @@ export const TemplateTable = {
         State.terms.forEach(term => {
             const activeCourseIds = State.getActiveCoursesInTerm(term.id);
             const termCredits = activeCourseIds.reduce((sum, cId) => sum + (State.getCourse(cId)?.credits || 0), 0);
+            const isLocked = State.isTermLocked(term.id);
+
             let termBreakdownHTML = '';
             if (State.showBreakdown) {
                 termBreakdownHTML = `<div class="flex flex-col gap-1 w-full">`;
@@ -92,20 +94,26 @@ export const TemplateTable = {
                 });
                 termBreakdownHTML += `</div>`;
             }
+
             let termActionMenu = '';
             if (!State.isPreviewMode) {
+                const lockBtnIcon = isLocked ? 'ph-fill ph-lock' : 'ph ph-lock-open';
+                const lockBtnTitle = isLocked ? 'Unlock Term' : 'Lock Term';
+                const deleteBtn = isLocked ? '' : `<button data-action="delete-term" data-tid="${term.id}" class="btn-icon-danger" title="Delete Term"><i class="ph ph-trash text-base leading-none"></i></button>`;
                 termActionMenu = `
                 <div class="card-action-menu top-0.5 right-0.5">
-                    <button data-action="edit-term" data-tid="${term.id}" class="btn-icon"><i class="ph ph-pencil-simple text-base leading-none"></i></button>
-                    <button data-action="delete-term" data-tid="${term.id}" class="btn-icon-danger"><i class="ph ph-trash text-base leading-none"></i></button>
+                    <button data-action="toggle-term-lock" data-tid="${term.id}" class="btn-icon" title="${lockBtnTitle}"><i class="${lockBtnIcon} text-base leading-none"></i></button>
+                    <button data-action="edit-term" data-tid="${term.id}" class="btn-icon" title="Edit Term"><i class="ph ph-pencil-simple text-base leading-none"></i></button>
+                    ${deleteBtn}
                 </div>`;
             }
 
+            const lockBadge = isLocked ? `<i class="ph-fill ph-lock text-meta mr-1 align-baseline opacity-85" title="Locked Term"></i>` : '';
             const styleStr = term.color ? `style="background-color: ${term.color}; color: ${Utils.getContrastColor(term.color)};"` : ``;
             const bgClass = term.color ? '' : 'bg-surface';
 
             html += `<th ${styleStr} class="cell-size px-3 py-2 font-bold border-r border-border group text-left border-b align-top ${bgClass}">
-                <div class="truncate w-full pr-8 text-heading" title="${term.name}">${term.name}</div>
+                <div class="truncate w-full pr-8 text-heading" title="${term.name}">${lockBadge}${term.name}</div>
                 <div class="text-caption font-normal opacity-80 mt-0.5">${termCredits} hours</div>
                 ${termActionMenu}
                 ${termBreakdownHTML}
@@ -158,9 +166,17 @@ export const TemplateTable = {
 
             State.terms.forEach(term => {
                 const status = State.getCellStatus(activeCourse.id, term.id);
+                const isLocked = State.isTermLocked(term.id);
                 html += `<td class="cell-size align-top border-r border-border p-2">`;
                 if (status !== null) {
                     html += TemplateCard.generateCourseCardHTML(activeCourse, term, status === 'hidden', false);
+                } else if (isLocked) {
+                    html += `
+                        <div class="edit-target-zone opacity-40 cursor-not-allowed pointer-events-none">
+                            <i class="ph ph-lock text-xl mb-0.5"></i>
+                            <span class="text-micro font-bold uppercase tracking-wider">Locked</span>
+                        </div>
+                    `;
                 } else {
                     html += `
                         <div class="edit-target-zone" data-action="toggle-cell" data-cid="${activeCourse.id}" data-tid="${term.id}">
@@ -203,8 +219,11 @@ export const TemplateTable = {
 
             State.terms.forEach(term => {
                 const status = State.getCellStatus(course.id, term.id);
+                const isLocked = State.isTermLocked(term.id);
+                const toggleAttr = (status === null && isLocked) ? '' : `data-action="toggle-cell" data-cid="${course.id}" data-tid="${term.id}"`;
+
                 html += `<td class="cell-size course-cell-height p-0 align-top border-r border-b border-border bg-surface relative z-0"
-                              data-action="toggle-cell" data-cid="${course.id}" data-tid="${term.id}"
+                              ${toggleAttr}
                               data-cell-cid="${course.id}" data-cell-tid="${term.id}">`;
                 if (status !== null) html += TemplateCard.generateCourseCardHTML(course, term, status === 'hidden', false);
                 html += `</td>`;

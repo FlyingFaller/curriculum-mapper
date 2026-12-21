@@ -19,6 +19,22 @@ export function parseCurriculumState(state) {
     const activeSched = state.activeSchedule;
     const allCourses = state.courses.map(c => c.id);
 
+    const lockedTerms = [];
+    const lockedCourses = [];
+
+    termIds.forEach((tId, tIdx) => {
+        if (state.isTermLocked(tId, activeSched)) {
+            lockedTerms.push(tIdx);
+        } else {
+            const lockedList = activeSched?.terms?.[tId]?.lockedCourses || [];
+            lockedList.forEach(cId => {
+                if (state.isCourseActive(cId, tId, activeSched)) {
+                    lockedCourses.push({ courseId: cId, termIdx: tIdx });
+                }
+            });
+        }
+    });
+
     state.courses.forEach(course => {
         const cId = course.id;
         courseCredits[cId] = course.credits || 0;
@@ -42,6 +58,8 @@ export function parseCurriculumState(state) {
         coursePrereqs,
         courseCoreqs,
         availability,
+        lockedTerms,
+        lockedCourses,
         tags: state.tags,
         courseTags,
         whitelist,

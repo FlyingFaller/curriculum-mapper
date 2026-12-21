@@ -49,6 +49,8 @@ export function setupEventListeners() {
             case 'edit-term'               : UIModals.editTerm(tId); break;
             case 'delete-term'             : EntityController.deleteTerm(tId, bypass); break;
             case 'save-term'               : EntityController.saveTerm(); break;
+            case 'toggle-term-lock'        : GridController.toggleTermLock(tId); break;
+            case 'toggle-course-lock'      : GridController.toggleCourseLock(cId, tId); break;      
               
             case 'open-course-modal'       : UIModals.openCourseModal(); break;
             case 'edit-course'             : UIModals.editCourse(cId); break;

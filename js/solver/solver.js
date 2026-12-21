@@ -1,6 +1,6 @@
 /**
  * Optimization Engine.
- * Integrates Google OR-Tools (CP-SAT WASM) to construct and solve 
+ * Integrates Google OR-Tools (CP-SAT WASM) to construct and solve
  * a constraint programming model for optimal schedule paths.
  */
 
@@ -37,8 +37,38 @@ export async function generateOptimalSchedule(parsedData, config) {
     const largeNumber = 100_000_000;
 
     const { minCredits = 1, maxCredits = 20, maxTerms = null, maxResults = 5, maxTime = 5 } = config;
-    const { allCourses: courses, availability, coursePrereqs: prereqs, courseCoreqs: coreqs, whitelist, courseCredits: credits, tags, courseTags } = parsedData;
+    const {
+        allCourses: courses,
+        availability,
+        coursePrereqs: prereqs,
+        courseCoreqs: coreqs,
+        whitelist,
+        courseCredits: credits,
+        tags,
+        courseTags,
+        lockedTerms = [],
+        lockedCourses = []
+    } = parsedData;
     const numTerms = maxTerms !== null ? Math.min(parsedData.numTerms, maxTerms) : parsedData.numTerms;
+
+    const lockedTermSet = new Set(lockedTerms);
+    const lockedInstanceSet = new Set();
+
+    // Collect all effectively locked (course, termIdx) pairs
+    for (const c of courses) {
+        for (const t of availability[c]) {
+            if (lockedTermSet.has(t)) {
+                if (t >= numTerms) return { schedules: [], score: 0, status: 'INFEASIBLE' };
+                lockedInstanceSet.add(`${c}::${t}`);
+            }
+        }
+    }
+    for (const { courseId, termIdx } of lockedCourses) {
+        if (termIdx >= numTerms) return { schedules: [], score: 0, status: 'INFEASIBLE' };
+        if (courses.includes(courseId) && availability[courseId]?.includes(termIdx)) {
+            lockedInstanceSet.add(`${courseId}::${termIdx}`);
+        }
+    }
 
     function buildModelStructure() {
         const model = new CpModel();
@@ -53,9 +83,9 @@ export async function generateOptimalSchedule(parsedData, config) {
                 takes[c][t] = model.newBoolVar(`takes_${c}_t${t}`);
                 termVars.push(takes[c][t]);
             }
-            
+
             isTaken[c] = model.newBoolVar(`isTaken_${c}`);
-            
+
             if (termVars.length > 0) {
                 model.addMaxEquality(isTaken[c], termVars);
             } else {
@@ -68,52 +98,53 @@ export async function generateOptimalSchedule(parsedData, config) {
             for (let t = 0; t < numTerms; t++) {
                 if (!availability[c].includes(t)) {
                     model.add(takes[c][t].eq(0));
+                } else if (lockedInstanceSet.has(`${c}::${t}`)) {
+                    model.add(takes[c][t].eq(1));
                 }
             }
         }
 
-        // 2. Credit Limits
+        // 2. Credit Limits (locked terms are exempt)
         for (let t = 0; t < numTerms; t++) {
+            if (lockedTermSet.has(t)) continue;
+
             const isActiveTerm = model.newBoolVar(`active_term_${t}`);
             const termVars = courses.map(c => takes[c][t]);
             const termCoeffs = courses.map(c => credits[c]);
-            
+
             model.addLinearConstraint(LinearExpr.weightedSum([...termVars, isActiveTerm], [...termCoeffs, -minCredits]), 0, largeNumber);
             model.addLinearConstraint(LinearExpr.weightedSum([...termVars, isActiveTerm], [...termCoeffs, -maxCredits]), -largeNumber, 0);
         }
 
-        // 3. Prerequisite Chains
+        // 3. Prerequisite Chains (bypassed per locked instance)
         for (const [course, reqList] of Object.entries(prereqs)) {
             if (!courses.includes(course)) continue;
             for (const req of reqList) {
-                if (whitelist.has(req)) continue; 
-                if (courses.includes(req)) {
-                    model.addImplication(isTaken[course], isTaken[req]);
-                    for (let tCourse = 0; tCourse < numTerms; tCourse++) {
-                        for (let tReq = tCourse; tReq < numTerms; tReq++) {
-                            model.addImplication(takes[course][tCourse], takes[req][tReq].not());
-                        }
+                if (whitelist.has(req)) continue;
+                if (!courses.includes(req)) continue;
+
+                for (let tCourse = 0; tCourse < numTerms; tCourse++) {
+                    if (lockedInstanceSet.has(`${course}::${tCourse}`)) continue;
+                    model.addImplication(takes[course][tCourse], isTaken[req]);
+                    for (let tReq = tCourse; tReq < numTerms; tReq++) {
+                        model.addImplication(takes[course][tCourse], takes[req][tReq].not());
                     }
                 }
             }
         }
 
-        // 4. Corequisite / Concurrent Chains
+        // 4. Corequisite / Concurrent Chains (bypassed per locked instance)
         for (const [course, reqList] of Object.entries(coreqs)) {
             if (!courses.includes(course)) continue;
-            
             for (const req of reqList) {
                 if (whitelist.has(req)) continue;
-                
-                if (courses.includes(req)) {
-                    // If the course is taken, the corequisite MUST also be taken in the degree path
-                    model.addImplication(isTaken[course], isTaken[req]);
-                    
-                    for (let tCourse = 0; tCourse < numTerms; tCourse++) {
-                        // The corequisite cannot be taken STRICTLY AFTER the course
-                        for (let tReq = tCourse + 1; tReq < numTerms; tReq++) {
-                            model.addImplication(takes[course][tCourse], takes[req][tReq].not());
-                        }
+                if (!courses.includes(req)) continue;
+
+                for (let tCourse = 0; tCourse < numTerms; tCourse++) {
+                    if (lockedInstanceSet.has(`${course}::${tCourse}`)) continue;
+                    model.addImplication(takes[course][tCourse], isTaken[req]);
+                    for (let tReq = tCourse + 1; tReq < numTerms; tReq++) {
+                        model.addImplication(takes[course][tCourse], takes[req][tReq].not());
                     }
                 }
             }
@@ -125,7 +156,7 @@ export async function generateOptimalSchedule(parsedData, config) {
 
         for (const tag of tags) {
             if (!tag.constraints) continue;
-            
+
             const { type, metric, min, max, weight } = tag.constraints;
             const taggedCourses = courses.filter(c => courseTags[c].includes(tag.id));
             if (taggedCourses.length === 0) continue;
@@ -143,7 +174,7 @@ export async function generateOptimalSchedule(parsedData, config) {
                 const parsedMax = parseInt(max);
                 const upperBound = isNaN(parsedMax) ? largeNumber : parsedMax;
                 model.addLinearConstraint(LinearExpr.weightedSum(vars, coeffMapping), lowerBound, upperBound);
-            } 
+            }
             else if (type === 'optional') {
                 const tagWeight = parseInt(weight) || 5;
                 vars.forEach((v, idx) => {
@@ -159,15 +190,15 @@ export async function generateOptimalSchedule(parsedData, config) {
 
     const pass1 = buildModelStructure();
     pass1.model.maximize(pass1.objectiveExpr);
-    
+
     const solver1 = new CpSolver();
     solver1.parameters.maxTimeInSeconds = maxTime;
-    
+
     const status1 = await solver1.solve(pass1.model);
     const statusString = solver1.statusName(status1);
-    
+
     if (statusString !== 'OPTIMAL' && statusString !== 'FEASIBLE') {
-        return { schedules: [], score: 0, status: statusString }; 
+        return { schedules: [], score: 0, status: statusString };
     }
 
     const bestScore = solver1.objectiveValue();

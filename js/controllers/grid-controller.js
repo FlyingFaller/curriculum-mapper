@@ -1,6 +1,6 @@
 /**
  * Handles user interactions with the curriculum board, such as adding/removing
- * global offerings, toggling per-schedule visibility, pinning, and error pruning.
+ * global offerings, toggling per-schedule visibility/locks, pinning, and error pruning.
  */
 
 import { State }       from '../state.js';
@@ -23,11 +23,28 @@ export const GridController = {
         UIRenderer.renderTable();
     },
 
+    toggleTermLock(termId) {
+        if (State.isPreviewMode) return;
+        if (!State.toggleTermLock(termId)) return;
+        Storage.save();
+        UIRenderer.renderTable();
+    },
+
+    toggleCourseLock(courseId, termId) {
+        if (State.isPreviewMode) return;
+        if (!State.toggleCourseLock(courseId, termId)) return;
+        Storage.save();
+        UIRenderer.refreshCell(courseId, termId);
+        if (State.pinnedNode) UIRenderer.handleMouseOver(State.pinnedNode.cId, State.pinnedNode.tId, true);
+        else UIRenderer.handleMouseOver(courseId, termId);
+    },
+
     showAllHidden(bypass = false) {
         if (State.isPreviewMode) return;
         const execute = () => {
             State.courses.forEach(course => {
                 Object.keys(course.offerings || {}).forEach(tId => {
+                    if (State.isTermLocked(tId, State.activeSchedule)) return;
                     State.setCellActive(course.id, tId, true);
                 });
             });
@@ -35,7 +52,7 @@ export const GridController = {
             UIRenderer.renderTable();
         };
         if (bypass) execute();
-        else UIModals.showConfirm("Unhide All", "Are you sure you want to make all hidden course cards visible?", execute);
+        else UIModals.showConfirm("Unhide All", "Are you sure you want to make all hidden course cards visible in unlocked terms?", execute);
     },
 
     hideErrors(bypass = false) {
@@ -51,8 +68,10 @@ export const GridController = {
                 const toHide = [];
 
                 for (const term of State.terms) {
+                    if (State.isTermLocked(term.id, State.activeSchedule)) continue;
                     const activeCourses = State.getActiveCoursesInTerm(term.id, State.activeSchedule);
                     for (const cId of activeCourses) {
+                        if (State.isCourseLocked(cId, term.id, State.activeSchedule)) continue;
                         const { status } = HoverEngine.analyze(cId, term.id);
                         if (status.hasTempError || status.hasMissError) {
                             toHide.push({ cId, tId: term.id });
@@ -69,7 +88,7 @@ export const GridController = {
             UIRenderer.renderTable();
         };
         if (bypass) execute();
-        else UIModals.showConfirm("Hide Errors", "This will automatically hide scheduled instances that have missing or incorrectly timed prerequisites. Proceed?", execute);
+        else UIModals.showConfirm("Hide Errors", "This will automatically hide unlocked scheduled instances that have missing or incorrectly timed prerequisites. Proceed?", execute);
     },
 
     resetMap(bypass = false) {
@@ -111,7 +130,7 @@ export const GridController = {
     },
 
     toggleCell(courseId, termId) {
-        if (State.isPreviewMode) return;
+        if (State.isPreviewMode || State.isTermLocked(termId, State.activeSchedule)) return;
         const course = State.getCourse(courseId);
         if (!course || State.hasOffering(courseId, termId)) return;
 
@@ -124,6 +143,7 @@ export const GridController = {
 
     removeCard(courseId, termId, bypass = false) {
         if (State.isPreviewMode || !State.hasOffering(courseId, termId)) return;
+        if (State.isTermLocked(termId, State.activeSchedule) || State.isCourseLocked(courseId, termId, State.activeSchedule)) return;
 
         const execute = () => {
             if (State.pinnedNode?.cId === courseId && State.pinnedNode?.tId === termId) {
@@ -143,6 +163,8 @@ export const GridController = {
 
     toggleHidden(courseId, termId) {
         if (State.isPreviewMode || !State.hasOffering(courseId, termId)) return;
+        if (State.isTermLocked(termId, State.activeSchedule) || State.isCourseLocked(courseId, termId, State.activeSchedule)) return;
+
         const isActive = State.isCourseActive(courseId, termId, State.activeSchedule);
         State.setCellActive(courseId, termId, !isActive);
         Storage.save();
@@ -158,6 +180,7 @@ export const GridController = {
         for (const [key, semantic] of Object.entries(highlights)) {
             if (semantic === 'errorTemp') {
                 const [targetCid, targetTid] = key.split('::');
+                if (State.isEffectivelyLocked(targetCid, targetTid, State.activeSchedule)) continue;
                 if (State.setCellActive(targetCid, targetTid, false)) {
                     hiddenCount++;
                 }

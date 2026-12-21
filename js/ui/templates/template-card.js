@@ -15,6 +15,12 @@ export const TemplateCard = {
         const isPinned = State.pinnedNode && State.pinnedNode.cId === course.id && State.pinnedNode.tId === (term ? term.id : 'bank');
         const selectedClass = (isBankCard && course.id === State.selectedCourseId) || isPinned ? 'selected-card' : '';
 
+        const isTermLocked = (!isBankCard && term) ? State.isTermLocked(term.id) : false;
+        const isCourseLocked = (!isBankCard && term) ? State.isCourseLocked(course.id, term.id) : false;
+        const lockBadge = (!isTermLocked && isCourseLocked)
+            ? `<i class="ph-fill ph-lock text-meta mr-1 align-baseline" title="Locked in this term"></i>`
+            : '';
+
         const cStyleStr = (isBankCard && course.color) ? `style="background-color: ${course.color}; color: ${Utils.getContrastColor(course.color)};"` : ``;
         const actionHook = isBankCard ? 'select-course' : 'toggle-pin';
         const tidVal = term ? term.id : 'bank';
@@ -23,12 +29,12 @@ export const TemplateCard = {
             <div ${cStyleStr} class="course-card ${compactClass} ${hiddenClass} ${selectedClass} card-node flex flex-col justify-between group/card relative overflow-hidden"
                  data-cid="${course.id}" data-tid="${tidVal}" data-action="${actionHook}">
                  <div class="flex flex-col w-full">
-                    <span class="font-bold text-heading leading-tight truncate pr-8 ${singletonStyles}" title="${course.id}">${course.id} <span class="font-normal text-meta not-italic opacity-80">(${course.credits})</span></span>
+                    <span class="font-bold text-heading leading-tight truncate pr-8 ${singletonStyles}" title="${course.id}">${lockBadge}${course.id} <span class="font-normal text-meta not-italic opacity-80">(${course.credits})</span></span>
                     <div class="text-base truncate leading-tight mt-0.5" title="${course.title}">${course.title}</div>
                  </div>
                  ${course.joint && course.joint.length ? `<div class="text-meta mt-auto font-medium opacity-80 truncate leading-tight pb-0.5 italic" title="Joint: ${course.joint.join(', ')}">Joint: ${course.joint.join(', ')}</div>` : `<div class="mt-auto"></div>`}
                  ${this._buildCardTagDots(course.tagIds)}
-                 ${this._buildCardActionMenu(course, term, isBankCard, isHidden)}
+                 ${this._buildCardActionMenu(course, term, isBankCard, isHidden, isTermLocked, isCourseLocked)}
             </div>`;
     },
 
@@ -46,18 +52,27 @@ export const TemplateCard = {
         return html;
     },
 
-    _buildCardActionMenu(course, term, isBankCard, isHidden) {
+    _buildCardActionMenu(course, term, isBankCard, isHidden, isTermLocked, isCourseLocked) {
         if (State.isPreviewMode) return '';
-        const eyeIcon = isHidden ? 'ph-eye-slash' : 'ph-eye';
         let buttons = '';
 
         if (isBankCard) {
             buttons = `
                 <button class="btn-icon" data-action="edit-course" data-cid="${course.id}" title="Edit Course"><i class="ph ph-pencil-simple text-base leading-none"></i></button>
                 <button class="btn-icon-danger" data-action="delete-course" data-cid="${course.id}" title="Delete Course"><i class="ph ph-trash text-base leading-none"></i></button>`;
-        } else {
+        } else if (isTermLocked) {
+            if (isHidden) return '';
+            buttons = `
+                <button class="btn-icon-danger" data-action="hide-dead-ends" data-cid="${course.id}" data-tid="${term.id}" title="Hide Dead Ends for this sequence"><i class="ph ph-magic-wand text-base leading-none"></i></button>`;
+        } else if (isCourseLocked) {
             buttons = `
                 <button class="btn-icon-danger" data-action="hide-dead-ends" data-cid="${course.id}" data-tid="${term.id}" title="Hide Dead Ends for this sequence"><i class="ph ph-magic-wand text-base leading-none"></i></button>
+                <button class="btn-icon" data-action="toggle-course-lock" data-cid="${course.id}" data-tid="${term.id}" title="Unlock course"><i class="ph-fill ph-lock text-base leading-none"></i></button>`;
+        } else {
+            const eyeIcon = isHidden ? 'ph-eye-slash' : 'ph-eye';
+            buttons = `
+                <button class="btn-icon-danger" data-action="hide-dead-ends" data-cid="${course.id}" data-tid="${term.id}" title="Hide Dead Ends for this sequence"><i class="ph ph-magic-wand text-base leading-none"></i></button>
+                <button class="btn-icon" data-action="toggle-course-lock" data-cid="${course.id}" data-tid="${term.id}" title="Lock course in this term"><i class="ph ph-lock-open text-base leading-none"></i></button>
                 <button class="btn-icon" data-action="toggle-hidden" data-cid="${course.id}" data-tid="${term.id}" title="Toggle active status"><i class="ph ${eyeIcon} text-base leading-none"></i></button>
                 <button class="btn-icon-danger" data-action="remove-card" data-cid="${course.id}" data-tid="${term.id}" title="Remove offering from term"><i class="ph ph-x text-base leading-none"></i></button>`;
         }

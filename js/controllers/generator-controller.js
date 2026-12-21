@@ -1,5 +1,5 @@
 /**
- * Orchestrates the optimization pipeline. Gathers configuration parameters, executes 
+ * Orchestrates the optimization pipeline. Gathers configuration parameters, executes
  * the WASM solver, handles error states, and passes results to the UI.
  */
 
@@ -38,6 +38,7 @@ export const GeneratorController = {
                 if (result.schedules && result.schedules.length > 0) {
                     const processedData = processGeneratedSchedules(result.schedules, parsedData);
                     const batchTs = Date.now();
+                    const activeSched = State.activeSchedule;
 
                     State.generatedSchedules = processedData.namedSchedules.map((item, optionIdx) => {
                         const terms = {};
@@ -45,6 +46,18 @@ export const GeneratorController = {
                             const termId = parsedData.termIds[parseInt(tIdx, 10)];
                             if (termId && cIds.length > 0) {
                                 terms[termId] = { active: [...cIds] };
+                            }
+                        });
+
+                        // Inherit term and card lock metadata from the active schedule
+                        State.terms.forEach(term => {
+                            const srcBucket = activeSched?.terms?.[term.id];
+                            if (!srcBucket) return;
+                            if (srcBucket.locked) {
+                                (terms[term.id] ??= {}).locked = true;
+                            }
+                            if (srcBucket.lockedCourses?.length) {
+                                (terms[term.id] ??= {}).lockedCourses = [...srcBucket.lockedCourses];
                             }
                         });
 
