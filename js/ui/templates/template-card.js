@@ -17,6 +17,7 @@ export const TemplateCard = {
 
         const isTermLocked = (!isBankCard && term) ? State.isTermLocked(term.id) : false;
         const isCourseLocked = (!isBankCard && term) ? State.isCourseLocked(course.id, term.id) : false;
+        const lockedClass = (!isHidden && (isTermLocked || isCourseLocked)) ? 'locked-card' : '';
         const lockBadge = (!isTermLocked && isCourseLocked)
             ? `<i class="ph-fill ph-lock text-meta mr-1 align-baseline" title="Locked in this term"></i>`
             : '';
@@ -26,7 +27,7 @@ export const TemplateCard = {
         const tidVal = term ? term.id : 'bank';
 
         return `
-            <div ${cStyleStr} class="course-card ${compactClass} ${hiddenClass} ${selectedClass} card-node flex flex-col justify-between group/card relative overflow-hidden"
+            <div ${cStyleStr} class="course-card ${compactClass} ${hiddenClass} ${lockedClass} ${selectedClass} card-node flex flex-col justify-between group/card relative overflow-hidden"
                  data-cid="${course.id}" data-tid="${tidVal}" data-action="${actionHook}">
                  <div class="flex flex-col w-full">
                     <span class="font-bold text-heading leading-tight truncate pr-8 ${singletonStyles}" title="${course.id}">${lockBadge}${course.id} <span class="font-normal text-meta not-italic opacity-80">(${course.credits})</span></span>

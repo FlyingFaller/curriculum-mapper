@@ -111,8 +111,9 @@ export const TemplateTable = {
             const lockBadge = isLocked ? `<i class="ph-fill ph-lock text-meta mr-1 align-baseline opacity-85" title="Locked Term"></i>` : '';
             const styleStr = term.color ? `style="background-color: ${term.color}; color: ${Utils.getContrastColor(term.color)};"` : ``;
             const bgClass = term.color ? '' : 'bg-surface';
+            const lockedHeaderClass = isLocked ? 'locked-term-header' : '';
 
-            html += `<th ${styleStr} class="cell-size px-3 py-2 font-bold border-r border-border group text-left border-b align-top ${bgClass}">
+            html += `<th ${styleStr} class="cell-size px-3 py-2 font-bold border-r border-border group text-left border-b align-top ${bgClass} ${lockedHeaderClass}">
                 <div class="truncate w-full pr-8 text-heading" title="${term.name}">${lockBadge}${term.name}</div>
                 <div class="text-caption font-normal opacity-80 mt-0.5">${termCredits} hours</div>
                 ${termActionMenu}
@@ -131,16 +132,26 @@ export const TemplateTable = {
         html += `</div></td>`;
 
         State.terms.forEach(term => {
-            html += `<td class="cell-size p-2 align-top border-r border-b border-border bg-surface relative z-0">
+            const isLocked = State.isTermLocked(term.id);
+            const colBgClass = isLocked ? 'bg-surface locked-term-col' : 'bg-surface';
+
+            html += `<td class="cell-size p-2 align-top border-r border-b border-border ${colBgClass} relative z-0">
                 <div class="flex flex-col gap-2 w-full" data-column-tid="${term.id}">`;
-            let visibleHTML = '', hiddenHTML = '';
+            let lockedHTML = '', visibleHTML = '', hiddenHTML = '';
             sortedCourses.forEach(course => {
                 if (course.id === State.selectedCourseId) return;
                 const status = State.getCellStatus(course.id, term.id);
-                if (status === 'hidden') hiddenHTML += TemplateCard.generateCourseCardHTML(course, term, true, false);
-                else if (status === 'active') visibleHTML += TemplateCard.generateCourseCardHTML(course, term, false, false);
+                if (status === 'hidden') {
+                    hiddenHTML += TemplateCard.generateCourseCardHTML(course, term, true, false);
+                } else if (status === 'active') {
+                    if (!isLocked && State.isCourseLocked(course.id, term.id)) {
+                        lockedHTML += TemplateCard.generateCourseCardHTML(course, term, false, false);
+                    } else {
+                        visibleHTML += TemplateCard.generateCourseCardHTML(course, term, false, false);
+                    }
+                }
             });
-            html += visibleHTML + hiddenHTML;
+            html += lockedHTML + visibleHTML + hiddenHTML;
             html += `</div></td>`;
         });
         html += `</tr>`;
@@ -220,9 +231,10 @@ export const TemplateTable = {
             State.terms.forEach(term => {
                 const status = State.getCellStatus(course.id, term.id);
                 const isLocked = State.isTermLocked(term.id);
+                const colBgClass = isLocked ? 'bg-surface locked-term-col' : 'bg-surface';
                 const toggleAttr = (status === null && isLocked) ? '' : `data-action="toggle-cell" data-cid="${course.id}" data-tid="${term.id}"`;
 
-                html += `<td class="cell-size course-cell-height p-0 align-top border-r border-b border-border bg-surface relative z-0"
+                html += `<td class="cell-size course-cell-height p-0 align-top border-r border-b border-border ${colBgClass} relative z-0"
                               ${toggleAttr}
                               data-cell-cid="${course.id}" data-cell-tid="${term.id}">`;
                 if (status !== null) html += TemplateCard.generateCourseCardHTML(course, term, status === 'hidden', false);

@@ -386,3 +386,48 @@ table.compact-table { height: 100%; box-sizing: border-box; }
     content-visibility: auto;
     contain-intrinsic-size: 44px; /* Approximate height of the card so the scrollbar doesn't jump */
 }
+
+/* =========================================
+   LOCKED TERMS & CARDS (Pinstripes)
+   ========================================= */
+:root {
+    --locked-stripe-color: rgba(30, 27, 36, 0.09);
+}
+
+.dark {
+    --locked-stripe-color: rgba(234, 230, 242, 0.11);
+}
+
+.locked-term-header,
+.locked-term-col,
+.locked-card {
+    background-image: linear-gradient(
+        -45deg,
+        transparent 19%,
+        var(--locked-stripe-color) 21%,
+        var(--locked-stripe-color) 29%,
+        transparent 31%,
+        transparent 69%,
+        var(--locked-stripe-color) 71%,
+        var(--locked-stripe-color) 79%,
+        transparent 81%
+    );
+    background-size: 1rem 1rem;
+    background-origin: border-box;
+}
+
+/* Prevents double-striping over locked-term-col in Standard Mode while letting .hl-* override background-color */
+.locked-card {
+    background-color: var(--bg-surface);
+}
+
+/* Flip stripe tint to subtle white on dark hover/dependency highlights so stripes stay visible */
+.hl-imm-pre.locked-card,
+.hl-coreq.locked-card,
+.hl-hover.locked-card,
+.hl-err-miss.locked-card,
+.dark .hl-sec-pre.locked-card,
+.dark .hl-post.locked-card,
+.dark .hl-err-temp.locked-card {
+    --locked-stripe-color: rgba(255, 255, 255, 0.14);
+}
