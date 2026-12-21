@@ -10,31 +10,34 @@ import { UIRenderer } from '../ui/ui-renderer.js';
 
 export const ScheduleController = {
     updateScheduleName(newName) {
-        if (State.schedules[State.activeScheduleId]) {
-            State.schedules[State.activeScheduleId].name = newName;
-            State.schedules[State.activeScheduleId].lastModified = Date.now();
+        const sched = State.activeSchedule;
+        if (sched) {
+            sched.name = newName;
+            sched.lastModified = Date.now();
             Storage.save();
             UIRenderer.updateScheduleDisplay();
         }
     },
 
     snapshotSchedule() {
-        const currentSched = State.schedules[State.activeScheduleId];
+        const currentSched = State.activeSchedule;
         if (!currentSched) return;
-        
+
         const newId = 'sched-' + Date.now();
-        const newName = currentSched.name + ' Copy';
-        const gridCopy = JSON.parse(JSON.stringify(currentSched.grid));
-        
-        State.schedules[newId] = { name: newName, lastModified: Date.now(), grid: gridCopy };
+        State.schedules.push({
+            id: newId,
+            name: currentSched.name + ' Copy',
+            lastModified: Date.now(),
+            terms: structuredClone(currentSched.terms || {})
+        });
         State.activeScheduleId = newId;
         State.pinnedScheduleId = null;
         State.hoveredScheduleId = null;
-        
+
         Storage.save();
         UIRenderer.renderSidebarSchedules();
         UIRenderer.renderTable();
-        
+
         if (UIRenderer.elements.activeScheduleName) {
             UIRenderer.elements.activeScheduleName.focus();
             UIRenderer.elements.activeScheduleName.select();
@@ -63,18 +66,20 @@ export const ScheduleController = {
     switchSchedule(scheduleId) {
         const targetSched = State.getSchedule(scheduleId);
         if (!targetSched) return;
-        
-        if (State.schedules[scheduleId]) {
+
+        if (State.schedules.some(s => s.id === scheduleId)) {
             State.activeScheduleId = scheduleId;
         } else {
             const newId = 'sched-' + Date.now();
-            State.schedules[newId] = {
+            State.schedules.push({
+                id: newId,
                 name: targetSched.name,
                 lastModified: Date.now(),
-                grid: JSON.parse(JSON.stringify(targetSched.grid))
-            };
+                terms: structuredClone(targetSched.terms || {})
+            });
+            State.activeScheduleId = newId;
         }
-        
+
         State.pinnedScheduleId = null;
         State.hoveredScheduleId = null;
         Storage.save();
@@ -88,8 +93,9 @@ export const ScheduleController = {
     },
 
     deleteSchedule(scheduleId, bypass = false) {
-        if (State.generatedSchedules && State.generatedSchedules[scheduleId]) {
-            delete State.generatedSchedules[scheduleId];
+        const genIdx = State.generatedSchedules.findIndex(s => s.id === scheduleId);
+        if (genIdx !== -1) {
+            State.generatedSchedules.splice(genIdx, 1);
             if (State.pinnedScheduleId === scheduleId) State.pinnedScheduleId = null;
             if (State.hoveredScheduleId === scheduleId) State.hoveredScheduleId = null;
             UIRenderer.renderGeneratedSchedules();
@@ -97,26 +103,23 @@ export const ScheduleController = {
             UIRenderer.renderTable();
             return;
         }
-        
+
         const execute = () => {
-            const schedIds = Object.keys(State.schedules);
-            if (schedIds.length <= 1) return;
-            
+            if (State.schedules.length <= 1) return;
+
+            State.schedules = State.schedules.filter(s => s.id !== scheduleId);
             if (State.activeScheduleId === scheduleId) {
-                const remainingIds = schedIds.filter(id => id !== scheduleId);
-                remainingIds.sort((a, b) => State.schedules[b].lastModified - State.schedules[a].lastModified);
-                State.activeScheduleId = remainingIds[0];
+                const remaining = [...State.schedules].sort((a, b) => (b.lastModified || 0) - (a.lastModified || 0));
+                State.activeScheduleId = remaining[0].id;
             }
-            
-            delete State.schedules[scheduleId];
             if (State.pinnedScheduleId === scheduleId) State.pinnedScheduleId = null;
             if (State.hoveredScheduleId === scheduleId) State.hoveredScheduleId = null;
-            
+
             Storage.save();
             UIRenderer.renderSidebarSchedules();
             UIRenderer.renderTable();
         };
-        
+
         if (bypass) execute();
         else UIModals.showConfirm("Delete Schedule", "Are you sure you want to permanently delete this schedule?", execute);
     }

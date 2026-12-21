@@ -1,75 +1,22 @@
 /**
- * Centralized data store.
- * Manages the core curriculum state, user schedules, global constraints,
- * and ephemeral UI properties (e.g., active pins, display modes).
+ * Centralized data store (Schema v2).
+ * Manages persistent curriculum state, derived cell/schedule lookups,
+ * cross-cutting mutations, and v1 -> v2 hydration.
  */
 
 export const State = {
-    terms: [], 
-    courses: {}, 
-    whitelist: [],
+    schemaVersion: 2,
+
+    // Persistent Document Data
+    terms: [],
     tags: [],
-    
-    schedules: {},
-    generatedSchedules: {},
+    courses: [],
+    whitelist: [],
+    schedules: [],
     activeScheduleId: null,
-    
-    // Global schedule lookup
-    getSchedule(id) {
-        if (!id) return null;
-        return this.schedules[id] || (this.generatedSchedules && this.generatedSchedules[id]) || null;
-    },
 
-    // Gets schedule being editted
-    get activeSchedule() {
-        return this.schedules[this.activeScheduleId] || null;
-    },
-
-    // Gets schedule being displayed 
-    get displayedSchedule() {
-        return this.getSchedule(this.displayedScheduleId);
-    },
-
-    // Gets grid for the schedule being editted
-    get activeGrid() {
-        const sched = this.activeSchedule;
-        return sched ? sched.grid : {};
-    },
-    
-    // Gets ID for currently displayed schedule
-    get displayedScheduleId() {
-        return this.pinnedScheduleId || this.hoveredScheduleId || this.activeScheduleId;
-    },
-    
-    // Gets grid for schedule being displayed
-    get displayedGrid() {
-        const sched = this.displayedSchedule;
-        return sched ? sched.grid : {};
-    },
-    
-    // Bool to indicate if displayed grid is a preview or the active
-    get isPreviewMode() {
-        return this.displayedScheduleId !== this.activeScheduleId;
-    },
-
-    // Derived memo-getter to prevent O(N) looping through entire courses list for column rendering
-    get termAssignments() {
-        const assignments = {};
-        this.terms.forEach(t => assignments[t.id] = []);
-        const grid = this.displayedGrid;
-        
-        for (const cId in grid) {
-            for (const tId in grid[cId]) {
-                if (grid[cId][tId] === true) {
-                    if (!assignments[tId]) assignments[tId] = [];
-                    assignments[tId].push(cId);
-                }
-            }
-        }
-        return assignments;
-    },
-    
-    // Ephemeral UI State
+    // Ephemeral Runtime & UI State
+    generatedSchedules: [],
     compactMode: true,
     showBreakdown: false,
     selectedCourseId: null,
@@ -77,6 +24,65 @@ export const State = {
     hoveredScheduleId: null,
     pinnedScheduleId: null,
 
+    // --- Lookups & Derived Getters ---
+    getTerm(id) { return this.terms.find(t => t.id === id) || null; },
+    getTag(id) { return this.tags.find(t => t.id === id) || null; },
+    getCourse(id) { return this.courses.find(c => c.id === id) || null; },
+    getSchedule(id) {
+        if (!id) return null;
+        return this.schedules.find(s => s.id === id)
+            || this.generatedSchedules.find(s => s.id === id)
+            || null;
+    },
+
+    get activeSchedule() { return this.schedules.find(s => s.id === this.activeScheduleId) || null; },
+    get displayedScheduleId() { return this.pinnedScheduleId || this.hoveredScheduleId || this.activeScheduleId; },
+    get displayedSchedule() { return this.getSchedule(this.displayedScheduleId); },
+    get isPreviewMode() { return this.displayedScheduleId !== this.activeScheduleId; },
+
+    // --- Offering & Cell State Helpers ---
+    hasOffering(courseId, termId) {
+        const course = this.getCourse(courseId);
+        return Boolean(course?.offerings && termId in course.offerings);
+    },
+
+    isCourseActive(courseId, termId, schedule = this.displayedSchedule) {
+        return this.hasOffering(courseId, termId)
+            && Boolean(schedule?.terms?.[termId]?.active?.includes(courseId));
+    },
+
+    /** Returns 'active', 'hidden', or null (not offered). */
+    getCellStatus(courseId, termId, schedule = this.displayedSchedule) {
+        if (!this.hasOffering(courseId, termId)) return null;
+        return this.isCourseActive(courseId, termId, schedule) ? 'active' : 'hidden';
+    },
+
+    getActiveCoursesInTerm(termId, schedule = this.displayedSchedule) {
+        return (schedule?.terms?.[termId]?.active || []).filter(cId => this.hasOffering(cId, termId));
+    },
+
+    setCellActive(courseId, termId, isActive, schedule = this.activeSchedule) {
+        if (!schedule || !this.hasOffering(courseId, termId)) return false;
+        if (!schedule.terms) schedule.terms = {};
+
+        if (isActive) {
+            if (!schedule.terms[termId]) schedule.terms[termId] = { active: [] };
+            if (schedule.terms[termId].active.includes(courseId)) return false;
+            schedule.terms[termId].active.push(courseId);
+        } else {
+            const bucket = schedule.terms[termId];
+            if (!bucket?.active?.includes(courseId)) return false;
+            bucket.active = bucket.active.filter(id => id !== courseId);
+            if (bucket.active.length === 0 && Object.keys(bucket).length === 1) {
+                delete schedule.terms[termId];
+            }
+        }
+
+        if (this.schedules.includes(schedule)) schedule.lastModified = Date.now();
+        return true;
+    },
+
+    // --- Initialization ---
     initDefault() {
         this.terms = [
             { id: 't-1', name: 'AUT 26', color: '' },
@@ -86,104 +92,167 @@ export const State = {
             { id: 't-5', name: 'WIN 28', color: '' },
             { id: 't-6', name: 'SPR 28', color: '' }
         ];
-        this.courses = {};
-        this.whitelist = [];
         this.tags = [];
-        this.generatedSchedules = {};
-        
-        // Initialize Default Schedule
+        this.courses = [];
+        this.whitelist = [];
+        this.generatedSchedules = [];
+
         this.activeScheduleId = 'sched-' + Date.now();
-        this.schedules = {
-            [this.activeScheduleId]: {
-                name: 'Draft Schedule',
-                lastModified: Date.now(),
-                grid: {}
-            }
-        };
-        
+        this.schedules = [{
+            id: this.activeScheduleId,
+            name: 'Draft Schedule',
+            lastModified: Date.now(),
+            terms: {}
+        }];
+
         this.compactMode = true;
         this.showBreakdown = false;
         this.selectedCourseId = null;
         this.pinnedNode = null;
+        this.hoveredScheduleId = null;
+        this.pinnedScheduleId = null;
+    },
+
+    // --- Cross-Cutting Mutations ---
+    removeOffering(courseId, termId) {
+        const course = this.getCourse(courseId);
+        if (!course?.offerings || !(termId in course.offerings)) return;
+
+        delete course.offerings[termId];
+        [...this.schedules, ...this.generatedSchedules].forEach(sched => {
+            const bucket = sched.terms?.[termId];
+            if (!bucket?.active) return;
+            bucket.active = bucket.active.filter(id => id !== courseId);
+            if (bucket.active.length === 0 && Object.keys(bucket).length === 1) {
+                delete sched.terms[termId];
+            }
+        });
     },
 
     updateCourseId(oldId, newId) {
-        if (!this.courses[oldId]) return;
-        
-        // 1. Update course object key
-        this.courses[newId] = this.courses[oldId];
-        this.courses[newId].id = newId;
-        delete this.courses[oldId];
-        
-        // 2. Update schedules
-        Object.values(this.schedules).forEach(sched => {
-            if (sched.grid[oldId]) {
-                sched.grid[newId] = sched.grid[oldId];
-                delete sched.grid[oldId];
-            }
+        const course = this.getCourse(oldId);
+        if (!course) return;
+        course.id = newId;
+
+        [...this.schedules, ...this.generatedSchedules].forEach(sched => {
+            Object.values(sched.terms || {}).forEach(bucket => {
+                if (bucket.active) bucket.active = bucket.active.map(id => id === oldId ? newId : id);
+            });
         });
-        
-        // 3. Update prereqs, coreqs, joint for other courses
-        Object.values(this.courses).forEach(c => {
+
+        this.courses.forEach(c => {
             c.prereqs = c.prereqs.map(req => req === oldId ? newId : req);
             c.coreqs = c.coreqs.map(req => req === oldId ? newId : req);
             c.joint = c.joint.map(req => req === oldId ? newId : req);
         });
-        
-        // 4. Update whitelist references
         this.whitelist = this.whitelist.map(req => req === oldId ? newId : req);
     },
 
     deleteCourse(courseId) {
-        delete this.courses[courseId];
-        
-        Object.values(this.schedules).forEach(sched => {
-            delete sched.grid[courseId];
+        this.courses = this.courses.filter(c => c.id !== courseId);
+
+        [...this.schedules, ...this.generatedSchedules].forEach(sched => {
+            Object.keys(sched.terms || {}).forEach(tId => {
+                const bucket = sched.terms[tId];
+                if (!bucket.active) return;
+                bucket.active = bucket.active.filter(id => id !== courseId);
+                if (bucket.active.length === 0 && Object.keys(bucket).length === 1) {
+                    delete sched.terms[tId];
+                }
+            });
         });
-        
-        Object.values(this.courses).forEach(c => {
+
+        this.courses.forEach(c => {
             c.prereqs = c.prereqs.filter(req => req !== courseId);
             c.coreqs = c.coreqs.filter(req => req !== courseId);
             c.joint = c.joint.filter(req => req !== courseId);
         });
-        
         this.whitelist = this.whitelist.filter(req => req !== courseId);
     },
 
-    hydrate(parsed) {
-        this.terms = parsed.terms || [];
-        this.courses = parsed.courses || {};
-        this.whitelist = parsed.whitelist || [];
-        this.tags = parsed.tags || [];
+    // --- Serialization & Hydration ---
+    serialize() {
+        return {
+            schemaVersion: this.schemaVersion,
+            activeScheduleId: this.activeScheduleId,
+            whitelist: this.whitelist,
+            terms: this.terms,
+            tags: this.tags,
+            courses: this.courses,
+            schedules: this.schedules
+        };
+    },
 
-        if (parsed.schedules && parsed.activeScheduleId) {
-            this.schedules = parsed.schedules;
-            this.activeScheduleId = parsed.activeScheduleId;
-        } else if (parsed.schedule) {
-            this.activeScheduleId = 'sched-' + Date.now();
-            this.schedules = {
-                [this.activeScheduleId]: {
-                    name: 'Imported Schedule',
-                    lastModified: Date.now(),
-                    grid: parsed.schedule
-                }
-            };
+    hydrate(parsed) {
+        this.generatedSchedules = [];
+        this.selectedCourseId = null;
+        this.pinnedNode = null;
+        this.hoveredScheduleId = null;
+        this.pinnedScheduleId = null;
+
+        if (parsed.schemaVersion === 2) {
+            this.terms = parsed.terms || [];
+            this.tags = parsed.tags || [];
+            this.whitelist = parsed.whitelist || [];
+            this.courses = (parsed.courses || []).map(c => ({ offerings: {}, tagIds: [], ...c }));
+            this.schedules = parsed.schedules || [];
+            this.activeScheduleId = parsed.activeScheduleId || this.schedules[0]?.id || null;
+            return;
         }
 
-        // Legacy Grid Migration
-        Object.values(this.schedules).forEach(sched => {
-            for (const cId in sched.grid) {
-                for (const tId in sched.grid[cId]) {
-                    const cell = sched.grid[cId][tId];
-                    if (typeof cell === 'object') {
-                        if (cell.active) {
-                            sched.grid[cId][tId] = !cell.hidden;
-                        } else {
-                            delete sched.grid[cId][tId];
-                        }
-                    }
+        this._migrateFromV1(parsed);
+    },
+
+    _migrateFromV1(parsed) {
+        this.terms = parsed.terms || [];
+        this.tags = (parsed.tags || []).map(t => ({ constraints: null, ...t }));
+        this.whitelist = parsed.whitelist || [];
+
+        let rawSchedules = [];
+        if (parsed.schedules && !Array.isArray(parsed.schedules)) {
+            rawSchedules = Object.entries(parsed.schedules);
+        } else if (parsed.schedule) {
+            rawSchedules = [['sched-' + Date.now(), { name: 'Imported Schedule', lastModified: Date.now(), grid: parsed.schedule }]];
+        } else {
+            rawSchedules = [['sched-' + Date.now(), { name: 'Draft Schedule', lastModified: Date.now(), grid: {} }]];
+        }
+
+        // Normalize legacy cells & union all offerings across schedules
+        const offeringsByCourse = new Map();
+        const normGrids = new Map();
+
+        rawSchedules.forEach(([schedId, sched]) => {
+            const grid = {};
+            for (const [cId, termMap] of Object.entries(sched.grid || {})) {
+                for (const [tId, val] of Object.entries(termMap || {})) {
+                    const isVisible = typeof val === 'object' ? (val.active ? !val.hidden : null) : val;
+                    if (typeof isVisible !== 'boolean') continue;
+                    (grid[cId] ??= {})[tId] = isVisible;
+                    if (!offeringsByCourse.has(cId)) offeringsByCourse.set(cId, new Set());
+                    offeringsByCourse.get(cId).add(tId);
                 }
             }
+            normGrids.set(schedId, grid);
         });
+
+        this.courses = Object.values(parsed.courses || {}).map(({ tags, ...rest }) => {
+            const offeredTerms = offeringsByCourse.get(rest.id) || new Set();
+            const offerings = {};
+            this.terms.forEach(t => { if (offeredTerms.has(t.id)) offerings[t.id] = {}; });
+            return { ...rest, tagIds: tags || [], offerings };
+        });
+
+        this.schedules = rawSchedules.map(([id, sched]) => {
+            const grid = normGrids.get(id) || {};
+            const terms = {};
+            this.terms.forEach(term => {
+                const active = this.courses.filter(c => grid[c.id]?.[term.id] === true).map(c => c.id);
+                if (active.length > 0) terms[term.id] = { active };
+            });
+            return { id, name: sched.name || 'Untitled Schedule', lastModified: sched.lastModified || Date.now(), terms };
+        });
+
+        const hasActive = this.schedules.some(s => s.id === parsed.activeScheduleId);
+        this.activeScheduleId = hasActive ? parsed.activeScheduleId : this.schedules[0].id;
     }
 };

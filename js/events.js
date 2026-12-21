@@ -40,7 +40,7 @@ export function setupEventListeners() {
             case 'select-course'           : GridController.selectCourse(cId); break;
             case 'hide-dead-ends'          : GridController.hideDeadEnds(cId, tId); break;
             case 'toggle-hidden'           : GridController.toggleHidden(cId, tId); break;
-            case 'remove-card'             : GridController.removeCard(cId, tId); break;
+            case 'remove-card'             : GridController.removeCard(cId, tId, bypass); break;
               
             case 'close-modals'            : UIModals.closeAll(); break;
             case 'close-confirm'           : UIModals.closeConfirm(); break;

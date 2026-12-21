@@ -1,5 +1,5 @@
 /**
- * Parses the nested UI state object into the flattened, numerical data structures 
+ * Parses the UI state object into the flattened, numerical data structures
  * required by the solver.
  */
 
@@ -14,28 +14,24 @@ export function parseCurriculumState(state) {
     const coursePrereqs = {};
     const courseCoreqs = {};
     const courseTags = {};
-
-    const allCourses = Object.keys(state.courses);
-    
-    for (const cId of allCourses) {
-        const cData = state.courses[cId];
-        courseCredits[cId] = cData.credits || 0;
-        coursePrereqs[cId] = cData.prereqs || [];
-        courseCoreqs[cId] = cData.coreqs || [];
-        courseTags[cId] = cData.tags || [];
-    }
-
     const availability = {};
-    allCourses.forEach(cId => {
+
+    const activeSched = state.activeSchedule;
+    const allCourses = state.courses.map(c => c.id);
+
+    state.courses.forEach(course => {
+        const cId = course.id;
+        courseCredits[cId] = course.credits || 0;
+        coursePrereqs[cId] = course.prereqs || [];
+        courseCoreqs[cId] = course.coreqs || [];
+        courseTags[cId] = course.tagIds || [];
+
         availability[cId] = [];
-        const termData = state.activeGrid[cId];
-        if (termData) {
-            termIds.forEach((tId, tIdx) => {
-                if (termData[tId] === true) {
-                    availability[cId].push(tIdx);
-                }
-            });
-        }
+        termIds.forEach((tId, tIdx) => {
+            if (state.isCourseActive(cId, tId, activeSched)) {
+                availability[cId].push(tIdx);
+            }
+        });
     });
 
     return {
