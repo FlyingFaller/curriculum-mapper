@@ -66,6 +66,25 @@ export const EntityController = {
         else UIModals.showConfirm("Delete Course", `Delete course ${courseId} completely?`, execute);
     },
 
+    saveMeetings() {
+        const { cId, tId, blocks } = UIModals.getMeetingFormData();
+        if (!cId || !tId) return;
+
+        for (let i = 0; i < blocks.length; i++) {
+            const b = blocks[i];
+            if (b.days.length === 0) return alert(`Block ${i + 1}: Select at least one day (or remove the block).`);
+            if (b.start === null || b.end === null || b.start >= b.end) {
+                return alert(`Block ${i + 1}: End time must be after start time.`);
+            }
+        }
+
+        State.setOfferingMeetings(cId, tId, blocks);
+        Storage.save();
+        UIModals.closeAll();
+        UIRenderer.refreshCell(cId, tId);
+        if (State.pinnedNode) UIRenderer.handleMouseOver(State.pinnedNode.cId, State.pinnedNode.tId, true);
+    },
+
     saveTerm() {
         const formData = UIModals.getTermFormData();
         if (!formData.name) return;

@@ -17,9 +17,9 @@
         
         <link rel="stylesheet" href="/styles.css">
     </head>
-    <body class="bg-canvas flex flex-col h-screen overflow-hidden text-sm text-text-main transition-colors duration-200">
+    <body class="bg-canvas flex flex-col h-screen overflow-hidden text-sm text-text-main transition-colors duration-0">
 
-        <header class="bg-surface border-b border-border px-6 py-4 flex items-center shrink-0 shadow-sm z-40 transition-colors duration-200">
+        <header class="bg-surface border-b border-border px-6 py-4 flex items-center shrink-0 shadow-sm z-40 transition-colors duration-0">
             
             <div class="flex items-center gap-3 shrink-0">
                 <a href="https://github.com/FlyingFaller/curriculum-mapper" target="_blank" rel="noopener noreferrer" 
@@ -129,7 +129,7 @@
             <p id="desc-content" class="text-text-muted overflow-y-auto pr-2 text-base leading-relaxed"></p>
         </footer>
 
-        <div id="course-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden flex items-center justify-center z-50">
+        <div id="course-modal" class="fixed inset-0 bg-black/50  hidden flex items-center justify-center z-50">
             <div class="bg-surface border border-border rounded-xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
                 <div class="px-6 py-4 border-b border-border flex justify-between items-center bg-surface-alt">
                     <h3 class="font-bold text-title-sm text-text-main" id="course-modal-title">Add/Edit Course</h3>
@@ -197,7 +197,7 @@
             </div>
         </div>
 
-        <div id="term-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden flex items-center justify-center z-50">
+        <div id="term-modal" class="fixed inset-0 bg-black/50  hidden flex items-center justify-center z-50">
             <div class="bg-surface border border-border rounded-xl shadow-2xl w-full max-w-sm overflow-hidden flex flex-col">
                 <div class="px-6 py-4 border-b border-border flex justify-between items-center bg-surface-alt">
                     <h3 class="font-bold text-title-sm text-text-main">Add/Edit Term</h3>
@@ -225,7 +225,7 @@
             </div>
         </div>
 
-        <div id="export-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden flex items-center justify-center z-50">
+        <div id="export-modal" class="fixed inset-0 bg-black/50  hidden flex items-center justify-center z-50">
             <div class="bg-surface border border-border rounded-xl shadow-2xl w-full max-w-sm overflow-hidden flex flex-col">
                 <div class="px-6 py-4 border-b border-border flex justify-between items-center bg-surface-alt">
                     <h3 class="font-bold text-title-sm text-text-main">Export Curriculum Map</h3>
@@ -267,7 +267,7 @@
             </div>
         </div>
 
-        <div id="confirm-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden flex items-center justify-center z-[60]">
+        <div id="confirm-modal" class="fixed inset-0 bg-black/50  hidden flex items-center justify-center z-[60]">
             <div class="bg-surface border border-border rounded-xl shadow-2xl w-full max-w-sm overflow-hidden flex flex-col">
                 <div class="p-6">
                     <h3 class="font-bold text-title-sm text-text-main mb-2" id="confirm-title">Confirm</h3>
@@ -280,7 +280,7 @@
             </div>
         </div>
 
-        <div id="whitelist-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden flex items-center justify-center z-50">
+        <div id="whitelist-modal" class="fixed inset-0 bg-black/50  hidden flex items-center justify-center z-50">
             <div class="bg-surface border border-border rounded-xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[90vh]">
                 <div class="px-6 py-4 border-b border-border flex justify-between items-center bg-surface-alt">
                     <h3 class="font-bold text-title-sm text-text-main">Global Whitelist</h3>
@@ -298,7 +298,7 @@
             </div>
         </div>
 
-        <div id="tag-manager-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden flex items-center justify-center z-50">
+        <div id="tag-manager-modal" class="fixed inset-0 bg-black/50  hidden flex items-center justify-center z-50">
             <div class="bg-surface border border-border rounded-xl shadow-2xl w-full max-w-sm overflow-hidden flex flex-col max-h-[90vh]">
                 <div class="px-6 py-4 border-b border-border flex justify-between items-center bg-surface-alt">
                     <h3 class="font-bold text-title-sm text-text-main">Global Tags</h3>
@@ -348,7 +348,7 @@
                         </label>
                     </div>
 
-                    <div id="tag-constraints-container" class="space-y-3 bg-surface-alt p-3 rounded border border-border transition-opacity duration-200">
+                    <div id="tag-constraints-container" class="space-y-3 bg-surface-alt p-3 rounded border border-border transition-opacity duration-0">
                         <div class="flex gap-3">
                             <div class="w-1/2" id="tag-req-type-container">
                                 <label class="block text-caption font-semibold text-text-muted mb-1">Requirement Type</label>
@@ -358,7 +358,7 @@
                                     <option value="optional">Optional/Desired</option>
                                 </select>
                             </div>
-                            <div class="w-1/2 transition-opacity duration-200" id="tag-metric-container">
+                            <div class="w-1/2 transition-opacity duration-0" id="tag-metric-container">
                                 <label class="block text-caption font-semibold text-text-muted mb-1">Constraint Metric</label>
                                 <select id="tag-edit-metric" class="modal-input cursor-pointer text-base disabled:cursor-not-allowed disabled:bg-surface-hover">
                                     <option value="courses">By Course Count</option>
@@ -366,7 +366,7 @@
                                 </select>
                             </div>
                         </div>
-                        <div class="flex gap-3 transition-opacity duration-200" id="tag-minmax-container">
+                        <div class="flex gap-3 transition-opacity duration-0" id="tag-minmax-container">
                             <div class="w-1/2">
                                 <label class="block text-caption font-semibold text-text-muted mb-1">Min Required</label>
                                 <input type="number" id="tag-edit-min" value="1" min="0" class="modal-input text-base disabled:cursor-not-allowed disabled:bg-surface-hover">
@@ -376,7 +376,7 @@
                                 <input type="number" id="tag-edit-max" placeholder=" " min="0" class="modal-input text-base disabled:cursor-not-allowed disabled:bg-surface-hover">
                             </div>
                         </div>
-                        <div id="tag-weight-container" class="transition-opacity duration-200">
+                        <div id="tag-weight-container" class="transition-opacity duration-0">
                             <label class="block text-caption font-semibold text-text-muted mb-1">Desirability Weight (<span id="tag-weight-val">5</span>)</label>
                             <input type="range" id="tag-edit-weight" min="1" max="10" value="5" class="w-full accent-accent cursor-pointer disabled:cursor-not-allowed disabled:grayscale">
                         </div>
@@ -389,7 +389,32 @@
                 </div>
             </div>
         </div>
-
+        <div id="meeting-modal" class="fixed inset-0 bg-black/50  hidden flex items-center justify-center z-50">
+            <div class="bg-surface border border-border rounded-xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[90vh]">
+                <div class="px-6 py-4 border-b border-border flex justify-between items-center bg-surface-alt">
+                    <div>
+                        <h3 class="font-bold text-title-sm text-text-main" id="meeting-modal-title">Meeting Times</h3>
+                        <p class="text-caption text-text-muted" id="meeting-modal-subtitle"></p>
+                    </div>
+                    <button data-action="close-modals" class="text-text-muted hover:text-text-main"><i class="ph ph-x text-xl"></i></button>
+                </div>
+                <div class="p-6 overflow-y-auto flex-1 space-y-3">
+                    <div id="meeting-blocks-list" class="space-y-3"></div>
+                    <button type="button" data-action="add-meeting-block" class="w-full py-2 border border-dashed border-border rounded text-text-muted hover:border-accent hover:text-accent transition flex items-center justify-center gap-2 text-caption font-medium">
+                        <i class="ph ph-plus"></i> Add Meeting Block
+                    </button>
+                </div>
+                <div class="px-6 py-4 border-t border-border bg-surface-alt flex justify-between items-center gap-3">
+                    <button type="button" data-action="clear-meeting-blocks" class="px-3 py-2 border border-border bg-surface text-text-muted hover:text-danger-main hover:border-danger-border rounded font-medium transition flex items-center gap-1.5">
+                        <i class="ph ph-eraser"></i> Clear
+                    </button>
+                    <div class="flex gap-3">
+                        <button type="button" data-action="close-modals" class="px-4 py-2 border border-border bg-surface text-text-main rounded hover:bg-surface-hover font-medium">Cancel</button>
+                        <button type="button" data-action="save-meetings" class="px-4 py-2 bg-accent text-white rounded hover:bg-accent-hover font-medium shadow-sm">Save Times</button>
+                    </div>
+                </div>
+            </div>
+        </div>
         <div id="generator-sidebar" class="fixed top-0 left-0 h-full w-60 bg-surface border-r border-border shadow-[4px_0_24px_rgba(0,0,0,0.08)] transform -translate-x-full transition-transform duration-300 z-[55] flex flex-col">
             <div id="sidebar-resizer" class="absolute top-0 -right-1 w-2 h-full cursor-col-resize bg-transparent hover:bg-accent-hover transition-colors z-50"></div>
             <div class="px-4 py-3 border-b border-border flex justify-between items-center bg-surface-alt shrink-0">

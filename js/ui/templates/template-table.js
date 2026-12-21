@@ -63,7 +63,7 @@ export const TemplateTable = {
             breakdowns.forEach(tb => {
                 const iconHTML = tb.id === 'untagged'
                     ? `<i class="ph ${tb.icon} text-caption ${tb.colorClass}"></i>`
-                    : `<i class="ph-fill ${tb.icon} text-caption drop-shadow-sm" style="color: ${tb.color}"></i>`;
+                    : `<i class="ph-fill ${tb.icon} text-caption " style="color: ${tb.color}"></i>`;
                 bankBreakdownHTML += `
                     <div class="flex justify-start items-center gap-2 text-caption h-5 font-normal opacity-80">
                         <span class="flex items-center gap-1.5 truncate text-text-main">${iconHTML} ${tb.name}</span>

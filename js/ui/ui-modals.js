@@ -24,7 +24,8 @@ export const UIModals = {
             'whitelist-modal', 'whitelist-input',
             'confirm-modal', 'confirm-title', 'confirm-message', 'confirm-btn',
             'export-modal', 'export-format', 'export-options-container', 'export-ignore-hidden',
-            'export-ignore-bank', 'export-include-meta', 'export-meta-label'
+            'export-ignore-bank', 'export-include-meta', 'export-meta-label',
+            'meeting-modal', 'meeting-modal-title', 'meeting-modal-subtitle', 'meeting-blocks-list'
         ];
         this.elements = ids.reduce((acc, id) => {
             const camelKey = id.replace(/-([a-z])/g, (g) => g[1].toUpperCase());
@@ -43,7 +44,7 @@ export const UIModals = {
             this.elements.termModal, this.elements.courseModal,
             this.elements.whitelistModal, this.elements.tagManagerModal,
             this.elements.tagEditorModal, this.elements.confirmModal,
-            this.elements.exportModal
+            this.elements.exportModal, this.elements.meetingModal
         ].forEach(el => { if (el) el.classList.add('hidden'); });
     },
 
@@ -114,6 +115,68 @@ export const UIModals = {
     },
     updateCourseTags(selectedTagIds = []) {
         this.elements.courseTagsContainer.innerHTML = TemplateForm.buildCourseTagsFormHTML(selectedTagIds);
+    },
+
+    // --- Meeting Times Modal ---
+    openMeetingModal(cId, tId) {
+        const course = State.getCourse(cId);
+        const term = State.getTerm(tId);
+        if (!course || !term || !State.hasOffering(cId, tId)) return;
+
+        this.elements.meetingModal.dataset.cid = cId;
+        this.elements.meetingModal.dataset.tid = tId;
+        this.elements.meetingModalTitle.innerText = `${course.id} — ${term.name}`;
+        this.elements.meetingModalSubtitle.innerText = course.title || 'Offering Meeting Times';
+
+        const existing = State.getOfferingMeetings(cId, tId);
+        const blocks = existing.length > 0 ? existing : [{ days: [], start: 570, end: 620 }];
+        this.elements.meetingBlocksList.innerHTML = blocks.map(b => TemplateForm.buildMeetingBlockRowHTML(b)).join('');
+
+        this.open(this.elements.meetingModal);
+    },
+
+    addMeetingBlock() {
+        this.elements.meetingBlocksList.insertAdjacentHTML('beforeend', TemplateForm.buildMeetingBlockRowHTML());
+    },
+
+    toggleMeetingDay(btn) {
+        const isSelected = btn.getAttribute('data-selected') === 'true';
+        const next = !isSelected;
+        btn.setAttribute('data-selected', String(next));
+        btn.classList.toggle('bg-accent', next);
+        btn.classList.toggle('text-white', next);
+        btn.classList.toggle('border-accent', next);
+        btn.classList.toggle('bg-surface', !next);
+        btn.classList.toggle('text-text-muted', !next);
+        btn.classList.toggle('border-border', !next);
+        btn.classList.toggle('hover:border-border-focus', !next);
+        btn.classList.toggle('hover:text-text-main', !next);
+    },
+
+    removeMeetingBlock(btn) {
+        const row = btn.closest('.meeting-block-row');
+        if (row) row.remove();
+    },
+
+    clearMeetingBlocks() {
+        this.elements.meetingBlocksList.innerHTML = '';
+    },
+
+    getMeetingFormData() {
+        const cId = this.elements.meetingModal.dataset.cid;
+        const tId = this.elements.meetingModal.dataset.tid;
+        const rows = Array.from(this.elements.meetingBlocksList.querySelectorAll('.meeting-block-row'));
+
+        const blocks = rows.map(row => {
+            const days = Array.from(row.querySelectorAll('.meeting-day-btn[data-selected="true"]'))
+                .map(b => parseInt(b.getAttribute('data-day'), 10))
+                .sort((a, b) => a - b);
+            const start = Utils.timeInputToMinutes(row.querySelector('.meeting-start')?.value);
+            const end = Utils.timeInputToMinutes(row.querySelector('.meeting-end')?.value);
+            return { days, start, end };
+        });
+
+        return { cId, tId, blocks };
     },
 
     // --- Tag Modals ---

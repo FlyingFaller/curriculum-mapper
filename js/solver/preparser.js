@@ -3,6 +3,8 @@
  * required by the solver.
  */
 
+import { Utils } from '../utils.js';
+
 export function parseCurriculumState(state) {
     const termIds = state.terms.map(t => t.id);
     const termNames = {};
@@ -21,6 +23,7 @@ export function parseCurriculumState(state) {
 
     const lockedTerms = [];
     const lockedCourses = [];
+    const timeConflicts = {};
 
     termIds.forEach((tId, tIdx) => {
         if (state.isTermLocked(tId, activeSched)) {
@@ -33,6 +36,23 @@ export function parseCurriculumState(state) {
                 }
             });
         }
+
+        const activeInTerm = state.getActiveCoursesInTerm(tId, activeSched);
+        const conflicts = [];
+        for (let i = 0; i < activeInTerm.length; i++) {
+            const c1 = activeInTerm[i];
+            const m1 = state.getOfferingMeetings(c1, tId);
+            if (m1.length === 0) continue;
+
+            for (let j = i + 1; j < activeInTerm.length; j++) {
+                const c2 = activeInTerm[j];
+                const m2 = state.getOfferingMeetings(c2, tId);
+                if (Utils.meetingsOverlap(m1, m2)) {
+                    conflicts.push([c1, c2]);
+                }
+            }
+        }
+        if (conflicts.length > 0) timeConflicts[tIdx] = conflicts;
     });
 
     state.courses.forEach(course => {
@@ -60,6 +80,7 @@ export function parseCurriculumState(state) {
         availability,
         lockedTerms,
         lockedCourses,
+        timeConflicts,
         tags: state.tags,
         courseTags,
         whitelist,

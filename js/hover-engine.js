@@ -1,10 +1,11 @@
 /**
  * Relational Validation Engine.
  * Executes graph traversals across prerequisite and corequisite arrays to
- * map dependencies and calculate timing/missing sequence errors.
+ * map dependencies and calculate timing, missing, and meeting-time conflict errors.
  */
 
 import { State } from './state.js';
+import { Utils } from './utils.js';
 
 export const HoverEngine = {
     getValidInstances(courseId) {
@@ -19,12 +20,13 @@ export const HoverEngine = {
 
     analyze(hoverCid, hoverTid) {
         const highlights = {};
-        const status = { hasTempError: false, hasMissError: false };
+        const status = { hasTempError: false, hasMissError: false, hasTimeConflict: false };
         const hoverTermIdx = State.terms.findIndex(t => t.id === hoverTid);
 
         if (hoverTermIdx === -1 || !State.getCourse(hoverCid)) return { highlights, status };
 
         this._markDuplicates(hoverCid, hoverTermIdx, highlights);
+        this._markTimeConflicts(hoverCid, hoverTid, highlights, status);
         this._tracePrerequisites(hoverCid, hoverTermIdx, highlights, status);
         this._tracePostrequisites(hoverCid, hoverTermIdx, highlights);
 
@@ -44,6 +46,25 @@ export const HoverEngine = {
                 this._setHighlight(highlights, `${hoverCid}::${State.terms[tIdx].id}`, 'errorTemp');
             }
         });
+    },
+
+    _markTimeConflicts(hoverCid, hoverTid, highlights, status) {
+        const hoverMeetings = State.getOfferingMeetings(hoverCid, hoverTid);
+        if (hoverMeetings.length === 0) return;
+
+        const isHoverLocked = State.isEffectivelyLocked(hoverCid, hoverTid);
+        const activeInTerm = State.getActiveCoursesInTerm(hoverTid);
+
+        for (const otherCid of activeInTerm) {
+            if (otherCid === hoverCid) continue;
+            if (isHoverLocked && State.isEffectivelyLocked(otherCid, hoverTid)) continue;
+
+            const otherMeetings = State.getOfferingMeetings(otherCid, hoverTid);
+            if (Utils.meetingsOverlap(hoverMeetings, otherMeetings)) {
+                this._setHighlight(highlights, `${otherCid}::${hoverTid}`, 'errorTemp');
+                status.hasTimeConflict = true;
+            }
+        }
     },
 
     _tracePrerequisites(hoverCid, hoverTermIdx, highlights, status) {

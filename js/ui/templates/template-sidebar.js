@@ -28,7 +28,7 @@ export const TemplateSidebar = {
         
         return `
         <div class="schedule-item py-1 w-full cursor-pointer group" data-sid="${id}" data-action="toggle-pin-schedule" data-value="${id}">
-            <div class="border ${activeClass} rounded-md shadow-sm p-2 flex items-center relative transition-colors duration-200">
+            <div class="border ${activeClass} rounded-md shadow-sm p-2 flex items-center relative transition-colors duration-0">
                 <span class="text-sm font-medium ${textClass} transition-colors truncate text-left w-full" title="${sched.name}">${sched.name}</span>
                 <div class="card-action-menu top-0.5 right-0.5">
                     <button data-action="switch-schedule" data-value="${id}" class="btn-icon" title="Make Active"><i class="ph ph-arrow-right text-base leading-none"></i></button>
@@ -55,7 +55,7 @@ export const TemplateSidebar = {
         
         return `
         <div class="schedule-item pt-2 pb-1 w-full cursor-pointer group" data-sid="${id}" data-action="toggle-pin-schedule" data-value="${id}">
-            <div class="border ${activeClass} rounded-md shadow-sm p-2 flex items-center relative transition-colors duration-200">
+            <div class="border ${activeClass} rounded-md shadow-sm p-2 flex items-center relative transition-colors duration-0">
                 <span class="absolute -top-2 -left-1 px-1 text-micro font-bold text-text-muted bg-surface z-10 leading-none group-hover:text-text-main transition-colors">
                     ${index + 1}
                 </span>

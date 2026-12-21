@@ -22,6 +22,12 @@ export const TemplateCard = {
             ? `<i class="ph-fill ph-lock text-meta mr-1 align-baseline" title="Locked in this term"></i>`
             : '';
 
+        const meetings = (!isBankCard && term) ? State.getOfferingMeetings(course.id, term.id) : [];
+        const timeStr = Utils.formatMeetings(meetings);
+        const timeBadge = timeStr
+            ? `<div class="card-time-badge" title="${timeStr}"><i class="ph-fill ph-clock text-sm"></i></div>`
+            : '';
+
         const cStyleStr = (isBankCard && course.color) ? `style="background-color: ${course.color}; color: ${Utils.getContrastColor(course.color)};"` : ``;
         const actionHook = isBankCard ? 'select-course' : 'toggle-pin';
         const tidVal = term ? term.id : 'bank';
@@ -33,8 +39,9 @@ export const TemplateCard = {
                     <span class="font-bold text-heading leading-tight truncate pr-8 ${singletonStyles}" title="${course.id}">${lockBadge}${course.id} <span class="font-normal text-meta not-italic opacity-80">(${course.credits})</span></span>
                     <div class="text-base truncate leading-tight mt-0.5" title="${course.title}">${course.title}</div>
                  </div>
-                 ${course.joint && course.joint.length ? `<div class="text-meta mt-auto font-medium opacity-80 truncate leading-tight pb-0.5 italic" title="Joint: ${course.joint.join(', ')}">Joint: ${course.joint.join(', ')}</div>` : `<div class="mt-auto"></div>`}
+                 ${course.joint && course.joint.length ? `<div class="text-meta mt-auto font-medium opacity-80 truncate leading-tight pb-0.5 italic ${timeStr ? 'pr-5' : ''}" title="Joint: ${course.joint.join(', ')}">Joint: ${course.joint.join(', ')}</div>` : `<div class="mt-auto"></div>`}
                  ${this._buildCardTagDots(course.tagIds)}
+                 ${timeBadge}
                  ${this._buildCardActionMenu(course, term, isBankCard, isHidden, isTermLocked, isCourseLocked)}
             </div>`;
     },
@@ -46,7 +53,7 @@ export const TemplateCard = {
             const tag = State.getTag(tId);
             if (tag) {
                 const iconClass = tag.icon || 'ph-circle';
-                html += `<i class="ph-fill ${iconClass} text-sm drop-shadow-sm" style="color: ${tag.color}" title="${tag.name}"></i>`;
+                html += `<i class="ph-fill ${iconClass} text-sm " style="color: ${tag.color}" title="${tag.name}"></i>`;
             }
         });
         html += `</div>`;
@@ -68,11 +75,13 @@ export const TemplateCard = {
         } else if (isCourseLocked) {
             buttons = `
                 <button class="btn-icon-danger" data-action="hide-dead-ends" data-cid="${course.id}" data-tid="${term.id}" title="Hide Dead Ends for this sequence"><i class="ph ph-magic-wand text-base leading-none"></i></button>
+                <button class="btn-icon" data-action="open-meeting-modal" data-cid="${course.id}" data-tid="${term.id}" title="Set Meeting Times"><i class="ph ph-clock text-base leading-none"></i></button>
                 <button class="btn-icon" data-action="toggle-course-lock" data-cid="${course.id}" data-tid="${term.id}" title="Unlock course"><i class="ph-fill ph-lock text-base leading-none"></i></button>`;
         } else {
             const eyeIcon = isHidden ? 'ph-eye-slash' : 'ph-eye';
             buttons = `
                 <button class="btn-icon-danger" data-action="hide-dead-ends" data-cid="${course.id}" data-tid="${term.id}" title="Hide Dead Ends for this sequence"><i class="ph ph-magic-wand text-base leading-none"></i></button>
+                <button class="btn-icon" data-action="open-meeting-modal" data-cid="${course.id}" data-tid="${term.id}" title="Set Meeting Times"><i class="ph ph-clock text-base leading-none"></i></button>
                 <button class="btn-icon" data-action="toggle-course-lock" data-cid="${course.id}" data-tid="${term.id}" title="Lock course in this term"><i class="ph ph-lock-open text-base leading-none"></i></button>
                 <button class="btn-icon" data-action="toggle-hidden" data-cid="${course.id}" data-tid="${term.id}" title="Toggle active status"><i class="ph ${eyeIcon} text-base leading-none"></i></button>
                 <button class="btn-icon-danger" data-action="remove-card" data-cid="${course.id}" data-tid="${term.id}" title="Remove offering from term"><i class="ph ph-x text-base leading-none"></i></button>`;

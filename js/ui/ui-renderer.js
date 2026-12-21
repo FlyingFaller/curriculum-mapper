@@ -241,19 +241,27 @@ export const UIRenderer = {
         });
     },
 
-    updateFooter(cId) {
+    updateFooter(cId, tId = null) {
         const cData = State.getCourse(cId);
         if (!cData) return;
         this.elements.descTitle.innerText = `${cData.id}: ${cData.title}`;
 
         let tags = `<span class="bg-surface-alt px-2 py-1 rounded border border-border">${cData.credits} Credits</span>`;
+        if (tId && tId !== 'bank') {
+            const timeStr = Utils.formatMeetings(State.getOfferingMeetings(cId, tId));
+            if (timeStr) {
+                const termName = State.getTerm(tId)?.name;
+                const prefix = termName ? `${termName}: ` : '';
+                tags += `<span class="bg-surface-alt px-2 py-1 rounded border border-border flex items-center gap-1 text-text-main"><i class="ph ph-clock text-sm"></i>${prefix}${timeStr}</span>`;
+            }
+        }
         if (cData.prereqs.length) tags += `<span class="px-2 py-1 rounded border tag-prereq">Prereqs: ${cData.prereqs.join(', ')}</span>`;
         if (cData.coreqs.length) tags += `<span class="px-2 py-1 rounded border tag-coreq">Coreqs: ${cData.coreqs.join(', ')}</span>`;
         if (cData.joint && cData.joint.length) tags += `<span class="px-2 py-1 rounded border tag-joint">Joint: ${cData.joint.join(', ')}</span>`;
 
         if (cData.tagIds && cData.tagIds.length) {
-            cData.tagIds.forEach(tId => {
-                const tag = State.getTag(tId);
+            cData.tagIds.forEach(tagId => {
+                const tag = State.getTag(tagId);
                 if (tag) {
                     const iconClass = tag.icon || 'ph-circle';
                     tags += `<span class="px-2 py-1 rounded bg-surface border flex items-center gap-1 text-text-main" style="border-color: ${tag.color};"><i class="ph-fill ${iconClass} text-sm" style="color: ${tag.color};"></i>${tag.name}</span>`;
@@ -266,10 +274,10 @@ export const UIRenderer = {
 
     handleMouseOver(cId, tId, forceHighlight = false) {
         if (State.pinnedNode && !forceHighlight) {
-            this.updateFooter(cId);
+            this.updateFooter(cId, tId);
             return;
         }
-        this.updateFooter(cId);
+        this.updateFooter(cId, tId);
         const { highlights, status } = HoverEngine.analyze(cId, tId);
         const semanticToClass = {
             'immediatePrereq': 'hl-imm-pre',
@@ -286,7 +294,7 @@ export const UIRenderer = {
 
             if (nodeCid === cId && nodeTid === tId) {
                 if (status.hasMissError) node.classList.add('hl-err-miss');
-                else if (status.hasTempError) node.classList.add('hl-err-temp');
+                else if (status.hasTempError || status.hasTimeConflict) node.classList.add('hl-err-temp');
                 else node.classList.add('hl-hover');
             } else {
                 const key = `${nodeCid}::${nodeTid}`;
@@ -297,7 +305,7 @@ export const UIRenderer = {
 
     handleMouseOut() {
         if (State.pinnedNode) {
-            this.updateFooter(State.pinnedNode.cId);
+            this.updateFooter(State.pinnedNode.cId, State.pinnedNode.tId);
             return;
         }
         this.elements.descTitle.innerText = "Hover over a course";

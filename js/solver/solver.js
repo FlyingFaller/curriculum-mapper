@@ -47,7 +47,8 @@ export async function generateOptimalSchedule(parsedData, config) {
         tags,
         courseTags,
         lockedTerms = [],
-        lockedCourses = []
+        lockedCourses = [],
+        timeConflicts = {}
     } = parsedData;
     const numTerms = maxTerms !== null ? Math.min(parsedData.numTerms, maxTerms) : parsedData.numTerms;
 
@@ -150,7 +151,17 @@ export async function generateOptimalSchedule(parsedData, config) {
             }
         }
 
-        // 5. Dynamic Tag Constraints
+        // 5. Intra-Term Time Conflicts (bypassed when both instances are locked)
+        for (let t = 0; t < numTerms; t++) {
+            const conflicts = timeConflicts[t] || [];
+            for (const [c1, c2] of conflicts) {
+                if (!takes[c1]?.[t] || !takes[c2]?.[t]) continue;
+                if (lockedInstanceSet.has(`${c1}::${t}`) && lockedInstanceSet.has(`${c2}::${t}`)) continue;
+                model.addAtMostOne([takes[c1][t], takes[c2][t]]);
+            }
+        }
+
+        // 6. Dynamic Tag Constraints
         const objVars = [];
         const objCoeffs = [];
 

@@ -50,12 +50,19 @@ export function setupEventListeners() {
             case 'delete-term'             : EntityController.deleteTerm(tId, bypass); break;
             case 'save-term'               : EntityController.saveTerm(); break;
             case 'toggle-term-lock'        : GridController.toggleTermLock(tId); break;
-            case 'toggle-course-lock'      : GridController.toggleCourseLock(cId, tId); break;      
               
             case 'open-course-modal'       : UIModals.openCourseModal(); break;
             case 'edit-course'             : UIModals.editCourse(cId); break;
             case 'delete-course'           : EntityController.deleteCourse(cId, bypass); break;
             case 'save-course'             : EntityController.saveCourse(); break;
+            case 'toggle-course-lock'      : GridController.toggleCourseLock(cId, tId); break;      
+
+            case 'open-meeting-modal'      : UIModals.openMeetingModal(cId, tId); break;
+            case 'add-meeting-block'       : UIModals.addMeetingBlock(); break;
+            case 'toggle-meeting-day'      : UIModals.toggleMeetingDay(actionEl); break;
+            case 'remove-meeting-block'    : UIModals.removeMeetingBlock(actionEl); break;
+            case 'clear-meeting-blocks'    : UIModals.clearMeetingBlocks(); break;
+            case 'save-meetings'           : EntityController.saveMeetings(); break;
               
             case 'open-tag-manager'        : UIModals.openTagManager(); break;
             case 'open-tag-editor'         : UIModals.openTagEditor(cId); break;
@@ -135,7 +142,7 @@ export function setupEventListeners() {
             const openBaseModal = [
                 UIModals.elements.termModal, UIModals.elements.courseModal, 
                 UIModals.elements.whitelistModal, UIModals.elements.tagManagerModal, 
-                UIModals.elements.exportModal
+                UIModals.elements.exportModal, UIModals.elements.meetingModal
             ].find(el => !el.classList.contains('hidden'));
                          
             if (openBaseModal) return openBaseModal.classList.add('hidden');

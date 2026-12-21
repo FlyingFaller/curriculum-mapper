@@ -141,6 +141,22 @@ export const State = {
         if (this.schedules.includes(schedule)) schedule.lastModified = Date.now();
         return true;
     },
+    
+    getOfferingMeetings(courseId, termId) {
+        const meetings = this.getCourse(courseId)?.offerings?.[termId]?.meetings;
+        return Array.isArray(meetings) ? meetings : [];
+    },
+
+    setOfferingMeetings(courseId, termId, meetings) {
+        const offering = this.getCourse(courseId)?.offerings?.[termId];
+        if (!offering) return false;
+        if (Array.isArray(meetings) && meetings.length > 0) {
+            offering.meetings = meetings;
+        } else {
+            delete offering.meetings;
+        }
+        return true;
+    },
 
     // --- Initialization ---
     initDefault() {
