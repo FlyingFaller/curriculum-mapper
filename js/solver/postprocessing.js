@@ -1,5 +1,5 @@
 /**
- * Analyzes raw solver arrays to generate human-readable schedule names 
+ * Analyzes raw solver arrays to generate human-readable schedule names
  * based on course rarity matrices, tags, and constraint priorities.
  */
 
@@ -21,7 +21,7 @@ export function processGeneratedSchedules(schedules, parsedData) {
         const termCredits = {};
 
         Object.entries(sched).forEach(([key, val]) => {
-            const tIdx = parseInt(key);
+            const tIdx = parseInt(key, 10);
             const tNum = tIdx + 1; // 1-based indexing for UI output (e.g., T1, T2)
             let tCreds = 0;
 
@@ -41,12 +41,25 @@ export function processGeneratedSchedules(schedules, parsedData) {
 
     const formatCourse = (inst) => INCLUDE_TERMS ? `${inst.cId} (T${inst.tNum})` : inst.cId;
 
+    const buildMetrics = (s) => {
+        const termValues = Object.values(s.termCredits);
+        return {
+            totalCredits: s.totalCredits,
+            maxTermLoad: termValues.length > 0 ? Math.max(...termValues) : 0,
+            sortedTermLoadsDesc: [...termValues].sort((a, b) => b - a),
+            sortedTermLoadsAsc: [...termValues].sort((a, b) => a - b)
+        };
+    };
+
     if (total === 1) {
         const s = parsedSchedules[0];
         const selected = s.instances.slice(0, MAX_COURSES_IN_NAME).map(formatCourse);
         const name = `${s.totalCredits}cr: ` + (selected.length > 0 ? selected.join(' ') : 'Core Schedule');
         console.groupEnd();
-        return { namedSchedules: [{ schedule: s.sched, name, familyId: 1 }], debug: {} };
+        return {
+            namedSchedules: [{ schedule: s.sched, name, ...buildMetrics(s) }],
+            debug: {}
+        };
     }
 
     // --- Phase 2: Calculate Global Frequencies for Rarity ---
@@ -71,7 +84,7 @@ export function processGeneratedSchedules(schedules, parsedData) {
             if (tag && tag.constraints) {
                 if (tag.constraints.type === 'optional') {
                     isOptional = true;
-                    maxWeight = Math.max(maxWeight, parseInt(tag.constraints.weight) || 5);
+                    maxWeight = Math.max(maxWeight, parseInt(tag.constraints.weight, 10) || 5);
                 } else if (tag.constraints.type === 'mandatory-custom') {
                     isRequireSome = true;
                 }
@@ -83,10 +96,10 @@ export function processGeneratedSchedules(schedules, parsedData) {
     // --- Phase 4: Step 5 Trigger Check ---
     let needsStep5 = false;
     const allFrequencies = Object.values(freq);
-    
+
     // Check 1: Are all courses equally rare? (Frequencies are identical)
     const isEquallyRare = allFrequencies.length > 0 && allFrequencies.every(f => f === allFrequencies[0]);
-    
+
     if (isEquallyRare) {
         needsStep5 = true;
     } else {
@@ -102,7 +115,6 @@ export function processGeneratedSchedules(schedules, parsedData) {
 
     // --- Phase 5: Name Generation ---
     const namedSchedules = [];
-    // const debugFamilies = {};
 
     parsedSchedules.forEach(s => {
         let nameSuffix = '';
@@ -111,14 +123,13 @@ export function processGeneratedSchedules(schedules, parsedData) {
             // Step 5: Fallback to Credits per Term
             const termStrings = [];
             const sortedTerms = Object.keys(s.termCredits).map(Number).sort((a, b) => a - b);
-            
+
             sortedTerms.forEach(tNum => {
                 if (s.termCredits[tNum] > 0) {
                     termStrings.push(`${s.termCredits[tNum]}cr (T${tNum})`);
                 }
             });
             nameSuffix = termStrings.join(', ');
-            
         } else {
             // Steps 2, 3, and 4: Rank courses
             const ranked = [...s.instances].sort((a, b) => {
@@ -132,13 +143,13 @@ export function processGeneratedSchedules(schedules, parsedData) {
                 // Priority 1: Optional Constraint
                 if (catA.isOptional !== catB.isOptional) return catB.isOptional - catA.isOptional;
                 if (catA.isOptional) {
-                    if (rarityA !== rarityB) return rarityA - rarityB;                 // Sub-priority A: Rarity (asc)
-                    if (catA.maxWeight !== catB.maxWeight) return catB.maxWeight - catA.maxWeight; // Sub-priority B: Weight (desc)
+                    if (rarityA !== rarityB) return rarityA - rarityB;
+                    if (catA.maxWeight !== catB.maxWeight) return catB.maxWeight - catA.maxWeight;
                 }
 
                 // Priority 2: Require Some Constraint
                 if (catA.isRequireSome !== catB.isRequireSome) return catB.isRequireSome - catA.isRequireSome;
-                
+
                 // Priority 3: General Rarity
                 if (rarityA !== rarityB) return rarityA - rarityB;
 
@@ -151,29 +162,16 @@ export function processGeneratedSchedules(schedules, parsedData) {
         }
 
         const finalName = `${s.totalCredits}cr: ` + (nameSuffix || 'Core Schedule');
-        const fId = s.idx + 1;
-        
-        const termValues = Object.values(s.termCredits);
-        const maxTermLoad = Math.max(...termValues);
-        const sortedTermLoadsDesc = [...termValues].sort((a, b) => b - a);
-        const sortedTermLoadsAsc = [...termValues].sort((a, b) => a - b);
 
-        namedSchedules.push({ 
-            schedule: s.sched, 
-            name: finalName, 
-            totalCredits: s.totalCredits, 
-            maxTermLoad,
-            sortedTermLoadsDesc,
-            sortedTermLoadsAsc
+        namedSchedules.push({
+            schedule: s.sched,
+            name: finalName,
+            ...buildMetrics(s)
         });
-        // debugFamilies[`Sched ${fId}`] = finalName;
     });
 
     console.log(needsStep5 ? `  Triggered Step 5 Fallback (Credits per Term)` : `  Generated names via Rarity Pipeline`);
     console.groupEnd();
-    
-    return {
-        namedSchedules,
-        // debug: { freq, courseCat, needsStep5, families: debugFamilies }
-    };
+
+    return { namedSchedules };
 }

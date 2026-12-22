@@ -1,6 +1,6 @@
 /**
- * Handles user interactions with the curriculum board, such as toggling course cells,
- * pinning hover states, and triggering visibility filters.
+ * Handles user interactions with the curriculum board, such as adding/removing
+ * global offerings, toggling per-schedule visibility/locks, pinning, and error pruning.
  */
 
 import { State }       from '../state.js';
@@ -23,43 +23,64 @@ export const GridController = {
         UIRenderer.renderTable();
     },
 
+    toggleTermLock(termId) {
+        if (State.isPreviewMode) return;
+        if (!State.toggleTermLock(termId)) return;
+        Storage.save();
+        UIRenderer.renderTable();
+    },
+
+    toggleCourseLock(courseId, termId) {
+        if (State.isPreviewMode) return;
+        if (!State.toggleCourseLock(courseId, termId)) return;
+        Storage.save();
+        UIRenderer.refreshCell(courseId, termId);
+        if (State.pinnedNode) UIRenderer.handleMouseOver(State.pinnedNode.cId, State.pinnedNode.tId, true);
+        else UIRenderer.handleMouseOver(courseId, termId);
+    },
+
     showAllHidden(bypass = false) {
         if (State.isPreviewMode) return;
         const execute = () => {
-            Object.values(State.activeGrid).forEach(termMap => {
-                Object.keys(termMap).forEach(tId => termMap[tId] = true);
+            State.courses.forEach(course => {
+                Object.keys(course.offerings || {}).forEach(tId => {
+                    if (State.isTermLocked(tId, State.activeSchedule)) return;
+                    State.setCellActive(course.id, tId, true);
+                });
             });
             Storage.save();
             UIRenderer.renderTable();
         };
         if (bypass) execute();
-        else UIModals.showConfirm("Unhide All", "Are you sure you want to make all hidden course cards visible?", execute);
+        else UIModals.showConfirm("Unhide All", "Are you sure you want to make all hidden course cards visible in unlocked terms?", execute);
     },
 
     hideErrors(bypass = false) {
         if (State.isPreviewMode) return;
         const execute = () => {
             let changed = true;
-            let passLimit = 100;
+            const passLimit = 100;
             let passes = 0;
-            
+
             while (changed && passes < passLimit) {
                 changed = false;
                 passes++;
-                let toHide = [];
-                const allCourses = Object.keys(State.activeGrid);
-                
-                for (const cId of allCourses) {
-                    for (const tId in State.activeGrid[cId]) {
-                        let isVisible = State.activeGrid[cId][tId];
-                        if (isVisible === true) {
-                            let { status } = HoverEngine.analyze(cId, tId);
-                            if (status.hasTempError || status.hasMissError) toHide.push({ cId, tId });
+                const toHide = [];
+
+                for (const term of State.terms) {
+                    if (State.isTermLocked(term.id, State.activeSchedule)) continue;
+                    const activeCourses = State.getActiveCoursesInTerm(term.id, State.activeSchedule);
+                    for (const cId of activeCourses) {
+                        if (State.isCourseLocked(cId, term.id, State.activeSchedule)) continue;
+                        const { status } = HoverEngine.analyze(cId, term.id);
+                        if (status.hasTempError || status.hasMissError) {
+                            toHide.push({ cId, tId: term.id });
                         }
                     }
                 }
+
                 if (toHide.length > 0) {
-                    toHide.forEach(({ cId, tId }) => State.activeGrid[cId][tId] = false);
+                    toHide.forEach(({ cId, tId }) => State.setCellActive(cId, tId, false));
                     changed = true;
                 }
             }
@@ -67,20 +88,33 @@ export const GridController = {
             UIRenderer.renderTable();
         };
         if (bypass) execute();
-        else UIModals.showConfirm("Hide Errors", "This will automatically hide scheduled instances that have missing or incorrectly timed prerequisites. Proceed?", execute);
+        else UIModals.showConfirm("Hide Errors", "This will automatically hide unlocked scheduled instances that have missing or incorrectly timed prerequisites. Proceed?", execute);
     },
 
-    resetMap(bypass = false) {
+    _applyReset(initFn) {
+        localStorage.removeItem('curriculumMap');
+        initFn();
+        Storage.save();
+        UIModals.closeAll();
+        UIRenderer.setGeneratorSummary('');
+        UIRenderer.renderGeneratedSchedules();
+        UIRenderer.renderSidebarSchedules();
+        UIRenderer.renderTable();
+    },
+
+    resetMap() {
         if (State.isPreviewMode) return;
-        const execute = () => {
-            localStorage.removeItem('curriculumMap');
-            State.initDefault();
-            Storage.save();
-            UIRenderer.renderTable();
-            UIRenderer.renderSidebarSchedules();
-        };
-        if (bypass) execute();
-        else UIModals.showConfirm("Reset Map", "Are you sure you want to completely reset the schedule builder?", execute);
+        UIModals.openResetModal();
+    },
+
+    resetToExample() {
+        if (State.isPreviewMode) return;
+        this._applyReset(() => State.initExample());
+    },
+
+    resetToBlank() {
+        if (State.isPreviewMode) return;
+        this._applyReset(() => State.initDefault());
     },
 
     togglePin(courseId, termId) {
@@ -107,47 +141,58 @@ export const GridController = {
     },
 
     toggleCell(courseId, termId) {
-        if (State.isPreviewMode) return;
-        if (!State.activeGrid[courseId]) State.activeGrid[courseId] = {};
-        if (State.activeGrid[courseId][termId] === undefined) {
-            State.activeGrid[courseId][termId] = true;
-            Storage.save();
-            UIRenderer.refreshCell(courseId, termId);
-            if (State.pinnedNode) UIRenderer.handleMouseOver(State.pinnedNode.cId, State.pinnedNode.tId, true);
-        }
+        if (State.isPreviewMode || State.isTermLocked(termId, State.activeSchedule)) return;
+        const course = State.getCourse(courseId);
+        if (!course || State.hasOffering(courseId, termId)) return;
+
+        (course.offerings ??= {})[termId] = {};
+        State.setCellActive(courseId, termId, true);
+        Storage.save();
+        UIRenderer.refreshCell(courseId, termId);
+        if (State.pinnedNode) UIRenderer.handleMouseOver(State.pinnedNode.cId, State.pinnedNode.tId, true);
     },
 
-    removeCard(courseId, termId) {
-        if (State.activeGrid[courseId]?.[termId] !== undefined) {
-            if (State.pinnedNode && State.pinnedNode.cId === courseId && State.pinnedNode.tId === termId) {
+    removeCard(courseId, termId, bypass = false) {
+        if (State.isPreviewMode || !State.hasOffering(courseId, termId)) return;
+        if (State.isTermLocked(termId, State.activeSchedule) || State.isCourseLocked(courseId, termId, State.activeSchedule)) return;
+
+        const execute = () => {
+            if (State.pinnedNode?.cId === courseId && State.pinnedNode?.tId === termId) {
                 this.clearPin();
             }
-            delete State.activeGrid[courseId][termId];
+            State.removeOffering(courseId, termId);
             Storage.save();
             UIRenderer.refreshCell(courseId, termId);
             if (State.pinnedNode) UIRenderer.handleMouseOver(State.pinnedNode.cId, State.pinnedNode.tId, true);
             else UIRenderer.handleMouseOut();
-        }
+        };
+
+        const termName = State.getTerm(termId)?.name || termId;
+        if (bypass) execute();
+        else UIModals.showConfirm("Remove Offering", `Remove ${courseId} from ${termName} across all schedules?`, execute);
     },
 
     toggleHidden(courseId, termId) {
-        if (State.activeGrid[courseId]?.[termId] !== undefined) {
-            State.activeGrid[courseId][termId] = !State.activeGrid[courseId][termId];
-            Storage.save();
-            UIRenderer.refreshCell(courseId, termId);
-            if (State.pinnedNode) UIRenderer.handleMouseOver(State.pinnedNode.cId, State.pinnedNode.tId, true);
-        }
+        if (State.isPreviewMode || !State.hasOffering(courseId, termId)) return;
+        if (State.isTermLocked(termId, State.activeSchedule) || State.isCourseLocked(courseId, termId, State.activeSchedule)) return;
+
+        const isActive = State.isCourseActive(courseId, termId, State.activeSchedule);
+        State.setCellActive(courseId, termId, !isActive);
+        Storage.save();
+        UIRenderer.refreshCell(courseId, termId);
+        if (State.pinnedNode) UIRenderer.handleMouseOver(State.pinnedNode.cId, State.pinnedNode.tId, true);
     },
 
     hideDeadEnds(courseId, termId) {
+        if (State.isPreviewMode) return;
         const { highlights } = HoverEngine.analyze(courseId, termId);
         let hiddenCount = 0;
-        
+
         for (const [key, semantic] of Object.entries(highlights)) {
             if (semantic === 'errorTemp') {
-                const [targetCid, targetTid] = key.split('_');
-                if (State.activeGrid[targetCid] && State.activeGrid[targetCid][targetTid] !== undefined) {
-                    State.activeGrid[targetCid][targetTid] = false;
+                const [targetCid, targetTid] = key.split('::');
+                if (State.isEffectivelyLocked(targetCid, targetTid, State.activeSchedule)) continue;
+                if (State.setCellActive(targetCid, targetTid, false)) {
                     hiddenCount++;
                 }
             }

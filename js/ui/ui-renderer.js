@@ -1,6 +1,6 @@
 /**
  * Primary View Renderer.
- * Exclusively owns the structural DOM nodes (grid, sidebars, headers). 
+ * Exclusively owns the structural DOM nodes (grid, sidebars, headers).
  * Handles DOM injection, dynamic CSS class toggling, and layout recalculations.
  */
 
@@ -13,16 +13,16 @@ import { TemplateSidebar } from './templates/template-sidebar.js';
 
 export const UIRenderer = {
     elements: {},
-    
+
     init() {
         const ids = [
             'table-head', 'table-body', 'schedule-table', 'compact-toggle', 'breakdown-toggle',
             'desc-title', 'desc-tags', 'desc-content', 'info-footer', 'footer-resizer',
-            'generator-sidebar', 'sidebar-resizer', 'gen-max-terms', 'gen-max-results', 'gen-max-time', 
+            'generator-sidebar', 'sidebar-resizer', 'gen-max-terms', 'gen-max-results', 'gen-max-time',
             'gen-min-credits', 'gen-max-credits', 'gen-filter-courses', 'gen-filter-min-credits',
             'gen-filter-max-credits', 'gen-sort-select',
             'saved-schedules-list', 'generator-results-list', 'btn-generate', 'generator-summary',
-            'active-schedule-name', 'preview-schedule-name', 'preview-schedule-text', 
+            'active-schedule-name', 'preview-schedule-name', 'preview-schedule-text',
             'sidebar-active-name', 'active-schedule-action-menu', 'generator-filters-panel'
         ];
         this.elements = ids.reduce((acc, id) => {
@@ -64,8 +64,8 @@ export const UIRenderer = {
                 footer.style.height = `${newHeight}px`;
             } else if (isDraggingSidebar) {
                 let newWidth = e.clientX;
-                const minWidth = 240; 
-                const maxWidth = window.innerWidth * 0.5; 
+                const minWidth = 240;
+                const maxWidth = window.innerWidth * 0.5;
                 if (newWidth < minWidth) newWidth = minWidth;
                 if (newWidth > maxWidth) newWidth = maxWidth;
                 sidebar.style.width = `${newWidth}px`;
@@ -92,7 +92,7 @@ export const UIRenderer = {
     },
 
     updateScheduleDisplay() {
-        const activeSched = State.schedules[State.activeScheduleId];
+        const activeSched = State.activeSchedule;
         if (activeSched) {
             this.elements.activeScheduleName.value = activeSched.name;
             if (this.elements.sidebarActiveName) {
@@ -100,13 +100,12 @@ export const UIRenderer = {
             }
         }
         if (this.elements.activeScheduleActionMenu) {
-            const schedCount = Object.keys(State.schedules).length;
-            this.elements.activeScheduleActionMenu.classList.toggle('hidden', schedCount <= 1);
+            this.elements.activeScheduleActionMenu.classList.toggle('hidden', State.schedules.length <= 1);
         }
-        
+
         const isPreview = State.isPreviewMode;
         this.elements.activeScheduleName.classList.toggle('hidden', isPreview);
-        
+
         if (this.elements.previewScheduleName) {
             this.elements.previewScheduleName.classList.toggle('hidden', !isPreview);
             if (isPreview) {
@@ -143,11 +142,11 @@ export const UIRenderer = {
     renderHeaders() {
         this.elements.tableHead.innerHTML = TemplateTable.buildHeaders();
     },
-    
+
     renderTable() {
         this.updateScheduleDisplay();
         this.elements.scheduleTable.classList.toggle('compact-table', State.compactMode);
-        this.renderHeaders(); 
+        this.renderHeaders();
         this.renderBody();
         if (State.pinnedNode) this.handleMouseOver(State.pinnedNode.cId, State.pinnedNode.tId, true);
     },
@@ -157,7 +156,7 @@ export const UIRenderer = {
         const existingContainer = document.querySelector('.course-bank-container');
         if (existingContainer) savedScrollPos = existingContainer.scrollTop;
 
-        const sortedCourses = Object.values(State.courses).sort((a,b) => a.id.localeCompare(b.id));
+        const sortedCourses = [...State.courses].sort((a, b) => a.id.localeCompare(b.id));
 
         if (State.compactMode) {
             this.elements.tableBody.innerHTML = TemplateTable.buildCompactBody(sortedCourses);
@@ -169,7 +168,7 @@ export const UIRenderer = {
     },
 
     refreshCell(cId, tId) {
-        const course = State.courses[cId];
+        const course = State.getCourse(cId);
         const hasCredits = course && (course.credits || 0) > 0;
 
         if (State.compactMode) {
@@ -177,10 +176,10 @@ export const UIRenderer = {
         } else {
             const td = document.querySelector(`td[data-cell-cid="${cId}"][data-cell-tid="${tId}"]`);
             if (td) {
-                const isVisible = State.displayedGrid[cId]?.[tId];
-                if (isVisible !== undefined) {
-                    const term = State.terms.find(t => t.id === tId);
-                    td.innerHTML = TemplateCard.generateCourseCardHTML(course, term, !isVisible, false);
+                const status = State.getCellStatus(cId, tId);
+                if (status !== null && course) {
+                    const term = State.getTerm(tId);
+                    td.innerHTML = TemplateCard.generateCourseCardHTML(course, term, status === 'hidden', false);
                 } else {
                     td.innerHTML = '';
                 }
@@ -191,21 +190,20 @@ export const UIRenderer = {
 
     renderSidebarSchedules() {
         if (!this.elements.savedSchedulesList) return;
-        const schedIds = Object.keys(State.schedules).filter(id => id !== State.activeScheduleId);
+        const savedScheds = State.schedules.filter(s => s.id !== State.activeScheduleId);
         const anyPinned = !!State.pinnedScheduleId;
-                  
-        if (schedIds.length === 0) {
+
+        if (savedScheds.length === 0) {
             this.elements.savedSchedulesList.innerHTML = TemplateSidebar.buildEmptyState("No saved schedules.");
             return;
         }
-        
+
         let html = '';
-        schedIds.forEach(id => {
-            const sched = State.schedules[id];
-            const isPinned = State.pinnedScheduleId === id;
-            html += TemplateSidebar.buildSavedScheduleCard(id, sched, isPinned, anyPinned);
+        savedScheds.forEach(sched => {
+            const isPinned = State.pinnedScheduleId === sched.id;
+            html += TemplateSidebar.buildSavedScheduleCard(sched.id, sched, isPinned, anyPinned);
         });
-        
+
         this.elements.savedSchedulesList.innerHTML = html;
     },
 
@@ -216,13 +214,13 @@ export const UIRenderer = {
             const isPinned = State.pinnedScheduleId === id;
             const innerBox = el.querySelector('.border');
             const textSpan = el.querySelector('span.truncate.text-left');
-            
+
             if (!innerBox || !textSpan) return;
-            
+
             const activeClasses = ['selected-card', 'bg-[var(--color-hover)]', 'shadow-md'];
             const unpinnedAnyClasses = ['border-border', 'bg-surface', 'group-hover:bg-surface-hover', 'group-hover:border-border-focus'];
             const unpinnedNoneClasses = ['border-border', 'bg-surface', 'group-hover:bg-[var(--color-hover)]', 'group-hover:border-[var(--color-hover)]'];
-            
+
             const textActiveClasses = ['text-white'];
             const textUnpinnedAnyClasses = ['text-text-main', 'group-hover:text-text-main'];
             const textUnpinnedNoneClasses = ['text-text-main', 'group-hover:text-white'];
@@ -243,20 +241,28 @@ export const UIRenderer = {
         });
     },
 
-    updateFooter(cId) {
-        const cData = State.courses[cId];
-        if(!cData) return;
+    updateFooter(cId, tId = null) {
+        const cData = State.getCourse(cId);
+        if (!cData) return;
         this.elements.descTitle.innerText = `${cData.id}: ${cData.title}`;
-        
+
         let tags = `<span class="bg-surface-alt px-2 py-1 rounded border border-border">${cData.credits} Credits</span>`;
-        if(cData.prereqs.length) tags += `<span class="px-2 py-1 rounded border tag-prereq">Prereqs: ${cData.prereqs.join(', ')}</span>`;
-        if(cData.coreqs.length) tags += `<span class="px-2 py-1 rounded border tag-coreq">Coreqs: ${cData.coreqs.join(', ')}</span>`;
-        if(cData.joint && cData.joint.length) tags += `<span class="px-2 py-1 rounded border tag-joint">Joint: ${cData.joint.join(', ')}</span>`;
-        
-        if(cData.tags && cData.tags.length) {
-            cData.tags.forEach(tId => {
-                const tag = State.tags.find(t => t.id === tId);
-                if(tag) {
+        if (tId && tId !== 'bank') {
+            const timeStr = Utils.formatMeetings(State.getOfferingMeetings(cId, tId));
+            if (timeStr) {
+                const termName = State.getTerm(tId)?.name;
+                const prefix = termName ? `${termName}: ` : '';
+                tags += `<span class="bg-surface-alt px-2 py-1 rounded border border-border flex items-center gap-1 text-text-main"><i class="ph ph-clock text-sm"></i>${prefix}${timeStr}</span>`;
+            }
+        }
+        if (cData.prereqs.length) tags += `<span class="px-2 py-1 rounded border tag-prereq">Prereqs: ${cData.prereqs.join(', ')}</span>`;
+        if (cData.coreqs.length) tags += `<span class="px-2 py-1 rounded border tag-coreq">Coreqs: ${cData.coreqs.join(', ')}</span>`;
+        if (cData.joint && cData.joint.length) tags += `<span class="px-2 py-1 rounded border tag-joint">Joint: ${cData.joint.join(', ')}</span>`;
+
+        if (cData.tagIds && cData.tagIds.length) {
+            cData.tagIds.forEach(tagId => {
+                const tag = State.getTag(tagId);
+                if (tag) {
                     const iconClass = tag.icon || 'ph-circle';
                     tags += `<span class="px-2 py-1 rounded bg-surface border flex items-center gap-1 text-text-main" style="border-color: ${tag.color};"><i class="ph-fill ${iconClass} text-sm" style="color: ${tag.color};"></i>${tag.name}</span>`;
                 }
@@ -268,10 +274,10 @@ export const UIRenderer = {
 
     handleMouseOver(cId, tId, forceHighlight = false) {
         if (State.pinnedNode && !forceHighlight) {
-            this.updateFooter(cId);
-            return; 
+            this.updateFooter(cId, tId);
+            return;
         }
-        this.updateFooter(cId);
+        this.updateFooter(cId, tId);
         const { highlights, status } = HoverEngine.analyze(cId, tId);
         const semanticToClass = {
             'immediatePrereq': 'hl-imm-pre',
@@ -285,13 +291,13 @@ export const UIRenderer = {
             node.classList.remove('hl-hover', 'hl-imm-pre', 'hl-sec-pre', 'hl-post', 'hl-coreq', 'hl-err-temp', 'hl-err-miss');
             const nodeCid = node.getAttribute('data-cid');
             const nodeTid = node.getAttribute('data-tid');
-            
+
             if (nodeCid === cId && nodeTid === tId) {
                 if (status.hasMissError) node.classList.add('hl-err-miss');
-                else if (status.hasTempError) node.classList.add('hl-err-temp');
+                else if (status.hasTempError || status.hasTimeConflict) node.classList.add('hl-err-temp');
                 else node.classList.add('hl-hover');
             } else {
-                const key = `${nodeCid}_${nodeTid}`;
+                const key = `${nodeCid}::${nodeTid}`;
                 if (highlights[key]) node.classList.add(semanticToClass[highlights[key]]);
             }
         });
@@ -299,7 +305,7 @@ export const UIRenderer = {
 
     handleMouseOut() {
         if (State.pinnedNode) {
-            this.updateFooter(State.pinnedNode.cId);
+            this.updateFooter(State.pinnedNode.cId, State.pinnedNode.tId);
             return;
         }
         this.elements.descTitle.innerText = "Hover over a course";
@@ -332,7 +338,7 @@ export const UIRenderer = {
     setGeneratorLoading(isLoading) {
         const btn = this.elements.btnGenerate;
         if (!btn) return;
-        
+
         if (isLoading) {
             btn.disabled = true;
             btn.classList.add('opacity-70', 'cursor-not-allowed');
@@ -362,7 +368,7 @@ export const UIRenderer = {
     injectGeneratorError(statusCode, isFatal = false, message = '') {
         const container = this.elements.generatorResultsList;
         if (!container) return;
-        
+
         container.innerHTML = TemplateSidebar.buildGeneratorError(statusCode, isFatal, message);
     },
 
@@ -370,12 +376,12 @@ export const UIRenderer = {
         const container = this.elements.generatorResultsList;
         const summaryEl = this.elements.generatorSummary;
         if (!container) return;
-        
-        const totalCount = Object.keys(State.generatedSchedules || {}).length;
-        const schedIds = this.getFilteredAndSortedScheduleIds(); 
-        const filteredCount = schedIds.length;
+
+        const totalCount = State.generatedSchedules.length;
+        const filteredScheds = this.getFilteredAndSortedSchedules();
+        const filteredCount = filteredScheds.length;
         const anyPinned = !!State.pinnedScheduleId;
-        
+
         if (summaryEl && summaryEl.dataset.baseText) {
             if (filteredCount < totalCount) {
                 summaryEl.innerText = `${summaryEl.dataset.baseText} (Showing ${filteredCount})`;
@@ -383,50 +389,46 @@ export const UIRenderer = {
                 summaryEl.innerText = summaryEl.dataset.baseText;
             }
         }
-        
+
         if (filteredCount === 0) {
             container.innerHTML = TemplateSidebar.buildEmptyState("No results match your filters.");
             return;
         }
-        
+
         let html = '';
-        schedIds.forEach((id, index) => {
-            const sched = State.generatedSchedules[id];
-            const isPinned = State.pinnedScheduleId === id;
-            html += TemplateSidebar.buildGeneratedScheduleCard(id, sched, index, isPinned, anyPinned);
+        filteredScheds.forEach((sched, index) => {
+            const isPinned = State.pinnedScheduleId === sched.id;
+            html += TemplateSidebar.buildGeneratedScheduleCard(sched.id, sched, index, isPinned, anyPinned);
         });
-        
+
         container.innerHTML = html;
     },
 
-    getFilteredAndSortedScheduleIds() {
-        let schedIds = Object.keys(State.generatedSchedules || {});
-        if (schedIds.length === 0) return [];
-        
+    getFilteredAndSortedSchedules() {
+        let scheds = [...State.generatedSchedules];
+        if (scheds.length === 0) return [];
+
         const filterText = this.elements.genFilterCourses?.value.trim().toUpperCase() || '';
         const minCredits = parseInt(this.elements.genFilterMinCredits?.value) || 0;
         const maxCredits = parseInt(this.elements.genFilterMaxCredits?.value) || Infinity;
         const sortVal = this.elements.genSortSelect?.value || 'totalCreditsAsc';
 
-        schedIds = schedIds.filter(id => {
-            const sched = State.generatedSchedules[id];
+        scheds = scheds.filter(sched => {
             if (sched.totalCredits < minCredits || sched.totalCredits > maxCredits) return false;
             if (filterText) {
                 const tokens = filterText.split(',').map(t => t.trim()).filter(Boolean);
                 const passesText = tokens.every(token => {
                     const exclude = token.startsWith('-');
-                    const termSplit = exclude ? token.substring(1).split(':') : token.split(':');
+                    const termSplit = (exclude ? token.substring(1) : token).split(':');
                     const courseId = termSplit[0];
-                    const termConstraint = termSplit[1] ? parseInt(termSplit[1].replace('T', '')) - 1 : null;
-                    const courseGrid = sched.grid[courseId];
+                    const termConstraint = termSplit[1] ? parseInt(termSplit[1].replace('T', ''), 10) - 1 : null;
+
                     let isPresent = false;
-                    if (courseGrid) {
-                        if (termConstraint !== null) {
-                            const termId = State.terms[termConstraint]?.id;
-                            isPresent = courseGrid[termId] === true;
-                        } else {
-                            isPresent = Object.values(courseGrid).some(val => val === true);
-                        }
+                    if (termConstraint !== null) {
+                        const termId = State.terms[termConstraint]?.id;
+                        isPresent = termId ? Boolean(sched.terms?.[termId]?.active?.includes(courseId)) : false;
+                    } else {
+                        isPresent = Object.values(sched.terms || {}).some(bucket => bucket.active?.includes(courseId));
                     }
                     return exclude ? !isPresent : isPresent;
                 });
@@ -435,10 +437,7 @@ export const UIRenderer = {
             return true;
         });
 
-        schedIds.sort((a, b) => {
-            const schedA = State.generatedSchedules[a];
-            const schedB = State.generatedSchedules[b];
-            
+        scheds.sort((schedA, schedB) => {
             if (sortVal === 'totalCreditsAsc') {
                 if (schedA.totalCredits !== schedB.totalCredits) return schedA.totalCredits - schedB.totalCredits;
                 return schedA.maxTermLoad - schedB.maxTermLoad;
@@ -452,7 +451,7 @@ export const UIRenderer = {
                 const isAsc = sortVal.endsWith('Asc');
                 const loadsA = isMaxSort ? schedA.sortedTermLoadsDesc : schedA.sortedTermLoadsAsc;
                 const loadsB = isMaxSort ? schedB.sortedTermLoadsDesc : schedB.sortedTermLoadsAsc;
-                
+
                 const len = Math.max(loadsA.length, loadsB.length);
                 for (let i = 0; i < len; i++) {
                     const valA = loadsA[i] || 0;
@@ -463,6 +462,7 @@ export const UIRenderer = {
             }
             return 0;
         });
-        return schedIds;
+
+        return scheds;
     }
 };

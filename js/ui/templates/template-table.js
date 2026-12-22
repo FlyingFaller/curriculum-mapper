@@ -1,5 +1,5 @@
 /**
- * Pure functions that consume state data and return parameterized HTML strings 
+ * Pure functions that consume state data and return parameterized HTML strings
  * for the main schedule grid and term headers.
  */
 
@@ -10,7 +10,7 @@ import { TemplateCard } from './template-card.js';
 export const TemplateTable = {
     calculateBreakdowns() {
         if (!State.showBreakdown) return [];
-        let tagsMap = new Map();
+        const tagsMap = new Map();
         State.tags.forEach(t => {
             tagsMap.set(t.id, {
                 id: t.id, name: t.name, color: t.color,
@@ -18,50 +18,52 @@ export const TemplateTable = {
                 bankTotal: 0, termTotals: {}
             });
         });
-                 
-        let untaggedBreakdown = { id: 'untagged', name: 'Untagged', colorClass: 'text-text-muted', icon: 'ph-minus', bankTotal: 0, termTotals: {} };
+
+        const untaggedBreakdown = { id: 'untagged', name: 'Untagged', colorClass: 'text-text-muted', icon: 'ph-minus', bankTotal: 0, termTotals: {} };
         State.terms.forEach(term => {
             tagsMap.forEach(tb => tb.termTotals[term.id] = 0);
             untaggedBreakdown.termTotals[term.id] = 0;
         });
-        const assignments = State.termAssignments;
-        Object.values(State.courses).forEach(course => {
+
+        State.courses.forEach(course => {
             const credits = course.credits || 0;
-            const hasTags = course.tags && course.tags.length > 0;
+            const hasTags = course.tagIds && course.tagIds.length > 0;
             if (!hasTags) untaggedBreakdown.bankTotal += credits;
-            else course.tags.forEach(tId => {
+            else course.tagIds.forEach(tId => {
                 const tagObj = tagsMap.get(tId);
                 if (tagObj) tagObj.bankTotal += credits;
             });
         });
+
         State.terms.forEach(term => {
-            const activeCourseIds = assignments[term.id] || [];
+            const activeCourseIds = State.getActiveCoursesInTerm(term.id);
             activeCourseIds.forEach(cId => {
-                const course = State.courses[cId];
+                const course = State.getCourse(cId);
                 if (!course) return;
                 const credits = course.credits || 0;
-                const hasTags = course.tags && course.tags.length > 0;
+                const hasTags = course.tagIds && course.tagIds.length > 0;
                 if (!hasTags) untaggedBreakdown.termTotals[term.id] += credits;
-                else course.tags.forEach(tId => {
+                else course.tagIds.forEach(tId => {
                     const tagObj = tagsMap.get(tId);
                     if (tagObj) tagObj.termTotals[term.id] += credits;
                 });
             });
         });
+
         return [...Array.from(tagsMap.values()), untaggedBreakdown];
     },
 
     buildHeaders() {
         const breakdowns = this.calculateBreakdowns();
-        let totalBankCredits = Object.values(State.courses).reduce((sum, c) => sum + (c.credits || 0), 0);
-                 
+        const totalBankCredits = State.courses.reduce((sum, c) => sum + (c.credits || 0), 0);
+
         let bankBreakdownHTML = '';
         if (State.showBreakdown) {
             bankBreakdownHTML = `<div class="flex flex-col gap-1 w-full">`;
             breakdowns.forEach(tb => {
-                const iconHTML = tb.id === 'untagged' 
-                    ? `<i class="ph ${tb.icon} text-caption ${tb.colorClass}"></i>` 
-                    : `<i class="ph-fill ${tb.icon} text-caption drop-shadow-sm" style="color: ${tb.color}"></i>`;
+                const iconHTML = tb.id === 'untagged'
+                    ? `<i class="ph ${tb.icon} text-caption ${tb.colorClass}"></i>`
+                    : `<i class="ph-fill ${tb.icon} text-caption " style="color: ${tb.color}"></i>`;
                 bankBreakdownHTML += `
                     <div class="flex justify-start items-center gap-2 text-caption h-5 font-normal opacity-80">
                         <span class="flex items-center gap-1.5 truncate text-text-main">${iconHTML} ${tb.name}</span>
@@ -77,10 +79,12 @@ export const TemplateTable = {
             <div class="text-caption font-normal opacity-80 mt-0.5">${totalBankCredits} hours</div>
             ${bankBreakdownHTML}
         </th>`;
-                 
+
         State.terms.forEach(term => {
-            const activeCourseIds = State.termAssignments[term.id] || [];
-            let termCredits = activeCourseIds.reduce((sum, cId) => sum + (State.courses[cId]?.credits || 0), 0);
+            const activeCourseIds = State.getActiveCoursesInTerm(term.id);
+            const termCredits = activeCourseIds.reduce((sum, cId) => sum + (State.getCourse(cId)?.credits || 0), 0);
+            const isLocked = State.isTermLocked(term.id);
+
             let termBreakdownHTML = '';
             if (State.showBreakdown) {
                 termBreakdownHTML = `<div class="flex flex-col gap-1 w-full">`;
@@ -90,20 +94,27 @@ export const TemplateTable = {
                 });
                 termBreakdownHTML += `</div>`;
             }
+
             let termActionMenu = '';
             if (!State.isPreviewMode) {
+                const lockBtnIcon = isLocked ? 'ph-fill ph-lock' : 'ph ph-lock-open';
+                const lockBtnTitle = isLocked ? 'Unlock Term' : 'Lock Term';
+                const deleteBtn = isLocked ? '' : `<button data-action="delete-term" data-tid="${term.id}" class="btn-icon-danger" title="Delete Term"><i class="ph ph-trash text-base leading-none"></i></button>`;
                 termActionMenu = `
                 <div class="card-action-menu top-0.5 right-0.5">
-                    <button data-action="edit-term" data-tid="${term.id}" class="btn-icon"><i class="ph ph-pencil-simple text-base leading-none"></i></button>
-                    <button data-action="delete-term" data-tid="${term.id}" class="btn-icon-danger"><i class="ph ph-trash text-base leading-none"></i></button>
+                    <button data-action="toggle-term-lock" data-tid="${term.id}" class="btn-icon" title="${lockBtnTitle}"><i class="${lockBtnIcon} text-base leading-none"></i></button>
+                    <button data-action="edit-term" data-tid="${term.id}" class="btn-icon" title="Edit Term"><i class="ph ph-pencil-simple text-base leading-none"></i></button>
+                    ${deleteBtn}
                 </div>`;
             }
-                         
-            let styleStr = term.color ? `style="background-color: ${term.color}; color: ${Utils.getContrastColor(term.color)};"` : ``;
-            let bgClass = term.color ? '' : 'bg-surface';
-                         
-            html += `<th ${styleStr} class="cell-size px-3 py-2 font-bold border-r border-border group text-left border-b align-top ${bgClass}">
-                <div class="truncate w-full pr-8 text-heading" title="${term.name}">${term.name}</div>
+
+            const lockBadge = isLocked ? `<i class="ph-fill ph-lock text-meta mr-1 align-baseline opacity-85" title="Locked Term"></i>` : '';
+            const styleStr = term.color ? `style="background-color: ${term.color}; color: ${Utils.getContrastColor(term.color)};"` : ``;
+            const bgClass = term.color ? '' : 'bg-surface';
+            const lockedHeaderClass = isLocked ? 'locked-term-header' : '';
+
+            html += `<th ${styleStr} class="cell-size px-3 py-2 font-bold border-r border-border group text-left border-b align-top ${bgClass} ${lockedHeaderClass}">
+                <div class="truncate w-full pr-8 text-heading" title="${term.name}">${lockBadge}${term.name}</div>
                 <div class="text-caption font-normal opacity-80 mt-0.5">${termCredits} hours</div>
                 ${termActionMenu}
                 ${termBreakdownHTML}
@@ -119,28 +130,36 @@ export const TemplateTable = {
             <div class="course-bank-container flex flex-col gap-2">`;
         sortedCourses.forEach(course => { html += TemplateCard.generateCourseCardHTML(course, null, false, true); });
         html += `</div></td>`;
-                 
+
         State.terms.forEach(term => {
-            html += `<td class="cell-size p-2 align-top border-r border-b border-border bg-surface relative z-0">
+            const isLocked = State.isTermLocked(term.id);
+            const colBgClass = isLocked ? 'bg-surface locked-term-col' : 'bg-surface';
+
+            html += `<td class="cell-size p-2 align-top border-r border-b border-border ${colBgClass} relative z-0">
                 <div class="flex flex-col gap-2 w-full" data-column-tid="${term.id}">`;
-            let visibleHTML = '', hiddenHTML = '';
+            let lockedHTML = '', visibleHTML = '', hiddenHTML = '';
             sortedCourses.forEach(course => {
                 if (course.id === State.selectedCourseId) return;
-                const isVisible = State.displayedGrid[course.id]?.[term.id];
-                if (isVisible !== undefined) {
-                    if (!isVisible) hiddenHTML += TemplateCard.generateCourseCardHTML(course, term, true, false);
-                    else visibleHTML += TemplateCard.generateCourseCardHTML(course, term, false, false);
+                const status = State.getCellStatus(course.id, term.id);
+                if (status === 'hidden') {
+                    hiddenHTML += TemplateCard.generateCourseCardHTML(course, term, true, false);
+                } else if (status === 'active') {
+                    if (!isLocked && State.isCourseLocked(course.id, term.id)) {
+                        lockedHTML += TemplateCard.generateCourseCardHTML(course, term, false, false);
+                    } else {
+                        visibleHTML += TemplateCard.generateCourseCardHTML(course, term, false, false);
+                    }
                 }
             });
-            html += visibleHTML + hiddenHTML;
+            html += lockedHTML + visibleHTML + hiddenHTML;
             html += `</div></td>`;
         });
         html += `</tr>`;
 
-        if (!State.isPreviewMode && State.selectedCourseId && State.courses[State.selectedCourseId]) {
-            const activeCourse = State.courses[State.selectedCourseId];
-            let activeCourseStyle = activeCourse.color ? `style="background-color: ${activeCourse.color}; color: ${Utils.getContrastColor(activeCourse.color)};"` : ``;
-                         
+        const activeCourse = (!State.isPreviewMode && State.selectedCourseId) ? State.getCourse(State.selectedCourseId) : null;
+        if (activeCourse) {
+            const activeCourseStyle = activeCourse.color ? `style="background-color: ${activeCourse.color}; color: ${Utils.getContrastColor(activeCourse.color)};"` : ``;
+
             html += `<tr class="sticky-bottom-row">
                 <td class="cell-size sticky-col align-top border-r border-border p-2">
                     <div ${activeCourseStyle} class="course-card compact-mode-card selected-card flex flex-col justify-between group/card relative overflow-hidden m-0" data-action="select-course" data-cid="${activeCourse.id}">
@@ -155,12 +174,20 @@ export const TemplateTable = {
                         </div>
                     </div>
                 </td>`;
-                         
+
             State.terms.forEach(term => {
-                const isVisible = State.displayedGrid[activeCourse.id]?.[term.id];
+                const status = State.getCellStatus(activeCourse.id, term.id);
+                const isLocked = State.isTermLocked(term.id);
                 html += `<td class="cell-size align-top border-r border-border p-2">`;
-                if (isVisible !== undefined) {
-                    html += TemplateCard.generateCourseCardHTML(activeCourse, term, !isVisible, false);
+                if (status !== null) {
+                    html += TemplateCard.generateCourseCardHTML(activeCourse, term, status === 'hidden', false);
+                } else if (isLocked) {
+                    html += `
+                        <div class="edit-target-zone opacity-40 cursor-not-allowed pointer-events-none">
+                            <i class="ph ph-lock text-xl mb-0.5"></i>
+                            <span class="text-micro font-bold uppercase tracking-wider">Locked</span>
+                        </div>
+                    `;
                 } else {
                     html += `
                         <div class="edit-target-zone" data-action="toggle-cell" data-cid="${activeCourse.id}" data-tid="${term.id}">
@@ -180,8 +207,8 @@ export const TemplateTable = {
         let html = '';
         sortedCourses.forEach(course => {
             html += `<tr class="hover:bg-surface-hover transition-colors" data-course-row="${course.id}">`;
-            let cStyleStr = course.color ? `style="background-color: ${course.color}; color: ${Utils.getContrastColor(course.color)};"` : ``;
-            let bgClass = course.color ? '' : 'bg-surface-mid';
+            const cStyleStr = course.color ? `style="background-color: ${course.color}; color: ${Utils.getContrastColor(course.color)};"` : ``;
+            const bgClass = course.color ? '' : 'bg-surface-mid';
 
             let courseActionMenu = '';
             if (!State.isPreviewMode) {
@@ -200,13 +227,17 @@ export const TemplateTable = {
                     </div>
                     <div class="text-base opacity-90 truncate leading-tight mt-0.5" title="${course.title}">${course.title}</div>
                 </td>`;
-            
+
             State.terms.forEach(term => {
-                const isVisible = State.displayedGrid[course.id]?.[term.id];
-                html += `<td class="cell-size course-cell-height p-0 align-top border-r border-b border-border bg-surface relative z-0" 
-                              data-action="toggle-cell" data-cid="${course.id}" data-tid="${term.id}" 
+                const status = State.getCellStatus(course.id, term.id);
+                const isLocked = State.isTermLocked(term.id);
+                const colBgClass = isLocked ? 'bg-surface locked-term-col' : 'bg-surface';
+                const toggleAttr = (status === null && isLocked) ? '' : `data-action="toggle-cell" data-cid="${course.id}" data-tid="${term.id}"`;
+
+                html += `<td class="cell-size course-cell-height p-0 align-top border-r border-b border-border ${colBgClass} relative z-0"
+                              ${toggleAttr}
                               data-cell-cid="${course.id}" data-cell-tid="${term.id}">`;
-                if (isVisible !== undefined) html += TemplateCard.generateCourseCardHTML(course, term, !isVisible, false);
+                if (status !== null) html += TemplateCard.generateCourseCardHTML(course, term, status === 'hidden', false);
                 html += `</td>`;
             });
             html += `</tr>`;
