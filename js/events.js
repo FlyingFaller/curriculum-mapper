@@ -35,6 +35,8 @@ export function setupEventListeners() {
             case 'show-all-hidden'         : GridController.showAllHidden(bypass); break;
             case 'hide-errors'             : GridController.hideErrors(bypass); break;
             case 'reset-map'               : GridController.resetMap(bypass); break;
+            case 'reset-to-example'        : GridController.resetToExample(); break;
+            case 'reset-to-blank'          : GridController.resetToBlank(); break;
             case 'toggle-cell'             : GridController.toggleCell(cId, tId); break;
             case 'toggle-pin'              : GridController.togglePin(cId, tId); break;
             case 'select-course'           : GridController.selectCourse(cId); break;
@@ -142,7 +144,8 @@ export function setupEventListeners() {
             const openBaseModal = [
                 UIModals.elements.termModal, UIModals.elements.courseModal, 
                 UIModals.elements.whitelistModal, UIModals.elements.tagManagerModal, 
-                UIModals.elements.exportModal, UIModals.elements.meetingModal
+                UIModals.elements.exportModal, UIModals.elements.meetingModal,
+                UIModals.elements.resetModal
             ].find(el => !el.classList.contains('hidden'));
                          
             if (openBaseModal) return openBaseModal.classList.add('hidden');

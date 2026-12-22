@@ -14,7 +14,7 @@ const App = {
     init() {
         ThemeConfig.init();
         if (!Storage.load()) {
-            State.initDefault();
+            State.initExample();
             Storage.save();
         }
         

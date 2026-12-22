@@ -1,4 +1,11 @@
 {
+  "schemaVersion": 2,
+  "activeScheduleId": "sched-1797891185923",
+  "whitelist": [
+    "AA447",
+    "MATH207",
+    "MATH208"
+  ],
   "terms": [
     {
       "id": "t-1",
@@ -31,8 +38,107 @@
       "color": "#ccffcc"
     }
   ],
-  "courses": {
-    "AA510": {
+  "tags": [
+    {
+      "constraints": {
+        "type": "mandatory-all",
+        "metric": "courses",
+        "min": 1,
+        "max": null,
+        "weight": 5
+      },
+      "id": "tag-1782114033243",
+      "name": "Core Courses",
+      "color": "#86efac",
+      "icon": "ph-book-open"
+    },
+    {
+      "constraints": {
+        "type": "mandatory-custom",
+        "metric": "courses",
+        "min": 1,
+        "max": null,
+        "weight": 5
+      },
+      "id": "tag-1782114197423",
+      "name": "Selective Courses",
+      "color": "#3b82f6",
+      "icon": "ph-flask"
+    },
+    {
+      "constraints": {
+        "type": "mandatory-all",
+        "metric": "courses",
+        "min": 1,
+        "max": null,
+        "weight": 5
+      },
+      "id": "tag-1782114458350",
+      "name": "Analytical Courses",
+      "color": "#fca5a5",
+      "icon": "ph-math-operations"
+    },
+    {
+      "constraints": {
+        "type": "mandatory-custom",
+        "metric": "courses",
+        "min": 2,
+        "max": null,
+        "weight": 5
+      },
+      "id": "tag-1782114623744",
+      "name": "Breath Courses",
+      "color": "#fde047",
+      "icon": "ph-palette"
+    },
+    {
+      "constraints": null,
+      "id": "tag-1782119477414",
+      "name": "Thesis Course",
+      "color": "#d8b4fe",
+      "icon": "ph-certificate"
+    },
+    {
+      "constraints": null,
+      "id": "tag-1782248032070",
+      "name": "Interested",
+      "color": "#b7a57a",
+      "icon": "ph-bookmark-simple"
+    },
+    {
+      "constraints": {
+        "type": "optional",
+        "metric": "courses",
+        "min": 1,
+        "max": null,
+        "weight": 5
+      },
+      "id": "tag-1782526032478",
+      "name": "Locked In",
+      "color": "#f42b2b",
+      "icon": "ph-lock"
+    }
+  ],
+  "courses": [
+    {
+      "offerings": {
+        "t-1": {
+          "meetings": [
+            {
+              "days": [
+                1,
+                3
+              ],
+              "start": 810,
+              "end": 890
+            }
+          ]
+        },
+        "t-4": {}
+      },
+      "tagIds": [
+        "tag-1782114458350"
+      ],
       "id": "AA510",
       "title": "Mathematical Foundations of Systems Theory",
       "credits": 4,
@@ -43,13 +149,29 @@
         "CHEME510",
         "EE510"
       ],
-      "tags": [
-        "tag-1782114458350"
-      ],
       "desc": "Mathematical foundations for system theory presented from an engineering viewpoint. Includes set theory; functions, inverse functions; metric spaces; finite dimensional linear spaces; linear operators on finite dimensional spaces; projections on Hilbert spaces. Applications to engineering systems stressed.",
       "color": ""
     },
-    "AA528": {
+    {
+      "offerings": {
+        "t-2": {
+          "meetings": [
+            {
+              "days": [
+                3,
+                5
+              ],
+              "start": 600,
+              "end": 680
+            }
+          ]
+        }
+      },
+      "tagIds": [
+        "tag-1782114197423",
+        "tag-1782248032070",
+        "tag-1782526032478"
+      ],
       "id": "AA528",
       "title": "Spacecraft Dynamics and Control",
       "credits": 3,
@@ -59,15 +181,28 @@
       ],
       "coreqs": [],
       "joint": [],
-      "tags": [
-        "tag-1782114197423",
-        "tag-1782248032070",
-        "tag-1782526032478"
-      ],
       "desc": "Examines spacecraft dynamics and control. Includes basic orbital mechanics - the restricted three body problem, Hill's theory, perturbation theory, orbit determination, rigid body kinematics and dynamics, attitude control, and spacecraft formation flying.",
       "color": ""
     },
-    "AA547": {
+    {
+      "offerings": {
+        "t-2": {
+          "meetings": [
+            {
+              "days": [
+                2,
+                4
+              ],
+              "start": 870,
+              "end": 980
+            }
+          ]
+        },
+        "t-5": {}
+      },
+      "tagIds": [
+        "tag-1782114033243"
+      ],
       "id": "AA547",
       "title": "Linear Systems Theory",
       "credits": 4,
@@ -78,13 +213,17 @@
       "joint": [
         "EE547"
       ],
-      "tags": [
-        "tag-1782114033243"
-      ],
       "desc": "Linearity, linearization, finite dimensionality, time-varying vs. time-invariant linear systems, interconnection of linear systems, functional/structural descriptions of linear systems, system zeros and invertibility, linear system stability, system norms, state transition, matrix exponentials, controllability and observability, realization theory. Course overlaps with: EE P 547; M E 547; TECE 551; and TECE 555.",
       "color": ""
     },
-    "AA548": {
+    {
+      "offerings": {
+        "t-3": {},
+        "t-6": {}
+      },
+      "tagIds": [
+        "tag-1782114033243"
+      ],
       "id": "AA548",
       "title": "Linear Multivariable Control",
       "credits": 3,
@@ -96,13 +235,16 @@
         "ME548",
         "EE548"
       ],
-      "tags": [
-        "tag-1782114033243"
-      ],
       "desc": "Introduction to MIMO systems, successive single loop design comparison, Lyapunov stability theorem, full state feedback controller design, observer design, LQR problem statement, design, stability analysis, and tracking design. LQG design, separation principle, stability robustness. Course overlaps with: A E 513.",
       "color": ""
     },
-    "AA549": {
+    {
+      "offerings": {
+        "t-3": {}
+      },
+      "tagIds": [
+        "tag-1782114197423"
+      ],
       "id": "AA549",
       "title": "Estimation and System Identification",
       "credits": 3,
@@ -115,13 +257,18 @@
         "ME549",
         "EE549"
       ],
-      "tags": [
-        "tag-1782114197423"
-      ],
       "desc": "Fundamentals of state estimation for linear and nonlinear systems. Discrete and continuous systems. Probability and stochastic systems theory. Models with noise. Kalman-Bucy filters, extended Kalman filters, recursive estimation. Numerical issues in filter design and implementation. Course overlaps with: A E 514 and TECE 555.",
       "color": ""
     },
-    "AA550": {
+    {
+      "offerings": {
+        "t-4": {}
+      },
+      "tagIds": [
+        "tag-1782114197423",
+        "tag-1782248032070",
+        "tag-1782526032478"
+      ],
       "id": "AA550",
       "title": "Nonlinear Optimal Control",
       "credits": 3,
@@ -131,15 +278,30 @@
         "ME550",
         "EE550"
       ],
-      "tags": [
-        "tag-1782114197423",
-        "tag-1782248032070",
-        "tag-1782526032478"
-      ],
       "desc": "Calculus of variations for dynamical systems, definition of the dynamic optimization problem, constraints and Lagrange multipliers, the Pontryagin Maximum Principle, necessary conditions for optimality, the Hamilton-Jacobi-Bellman equation, singular arc problems, computational techniques for solution of the necessary conditions.",
       "color": ""
     },
-    "AA578": {
+    {
+      "offerings": {
+        "t-2": {
+          "meetings": [
+            {
+              "days": [
+                1,
+                3,
+                5
+              ],
+              "start": 690,
+              "end": 770
+            }
+          ]
+        },
+        "t-5": {}
+      },
+      "tagIds": [
+        "tag-1782248032070",
+        "tag-1782526032478"
+      ],
       "id": "AA578",
       "title": "Convex Optimization",
       "credits": 4,
@@ -152,14 +314,18 @@
         "CSE578",
         "EE578"
       ],
-      "tags": [
-        "tag-1782248032070",
-        "tag-1782526032478"
-      ],
       "desc": "Basics of convex analysis: Convex sets, functions, and optimization problems. Optimization theory: Least-squares, linear, quadratic, geometric and semidefinite programming. Convex modeling. Duality theory. Optimality and KKT conditions. Applications in signal processing, statistics, machine learning, control communications, and design of engineering systems.",
       "color": ""
     },
-    "AA581": {
+    {
+      "offerings": {
+        "t-5": {}
+      },
+      "tagIds": [
+        "tag-1782114197423",
+        "tag-1782248032070",
+        "tag-1782526032478"
+      ],
       "id": "AA581",
       "title": "Digital Control System Design",
       "credits": 4,
@@ -171,15 +337,29 @@
         "ME581",
         "EE581"
       ],
-      "tags": [
-        "tag-1782114197423",
-        "tag-1782248032070",
-        "tag-1782526032478"
-      ],
       "desc": "Digital control system design by classical methods. Discrete-time systems and the z-transform. Modeling sampled-data systems. Frequency response of discrete time systems and aliasing. Nyquist stability criterion and gain and phase margins. Discrete-time control law determination by direct z-plane root locus and loop shaping methods. Includes hands-on-with-hardware projects.",
       "color": ""
     },
-    "AA583": {
+    {
+      "offerings": {
+        "t-1": {
+          "meetings": [
+            {
+              "days": [
+                2,
+                4
+              ],
+              "start": 900,
+              "end": 1010
+            }
+          ]
+        },
+        "t-4": {}
+      },
+      "tagIds": [
+        "tag-1782114033243",
+        "tag-1782248032070"
+      ],
       "id": "AA583",
       "title": "Nonlinear Control Systems",
       "credits": 3,
@@ -191,14 +371,18 @@
         "ME583",
         "EE583"
       ],
-      "tags": [
-        "tag-1782114033243",
-        "tag-1782248032070"
-      ],
       "desc": "Analysis of nonlinear systems and nonlinear control system design. Phase plane analysis. Lyapunov stability analysis. Describing functions. Feedback linearization. Introduction to variable structure control.",
       "color": ""
     },
-    "AA585": {
+    {
+      "offerings": {
+        "t-6": {}
+      },
+      "tagIds": [
+        "tag-1782114197423",
+        "tag-1782248032070",
+        "tag-1782526032478"
+      ],
       "id": "AA585",
       "title": "Learning-Based Control",
       "credits": 3,
@@ -210,15 +394,17 @@
         "ME585",
         "EE585"
       ],
-      "tags": [
-        "tag-1782114197423",
-        "tag-1782248032070",
-        "tag-1782526032478"
-      ],
       "desc": "Covers the learning and optimization of controllers from data as well as identification and adaptive control of systems. Examines the characterization of optimality for open- and closed-loop control using variational conditions and Bellman operators. Develops an understanding of reinforcement learning of policy and value functions using function approximators.",
       "color": ""
     },
-    "AA593": {
+    {
+      "offerings": {
+        "t-6": {}
+      },
+      "tagIds": [
+        "tag-1782114197423",
+        "tag-1782248032070"
+      ],
       "id": "AA593",
       "title": "Feedforward Control",
       "credits": 3,
@@ -230,14 +416,18 @@
         "ME593",
         "EE593"
       ],
-      "tags": [
-        "tag-1782114197423",
-        "tag-1782248032070"
-      ],
       "desc": "Design feedforward controllers for precision output tracking; inversion-based control of non-minimum-phase systems; effect of plant uncertainty on feedforward control; design of feedforward controllers for applications such as vertical take off and landing aircraft, flexible structures and piezo-actuators.",
       "color": ""
     },
-    "AA594": {
+    {
+      "offerings": {
+        "t-3": {}
+      },
+      "tagIds": [
+        "tag-1782114197423",
+        "tag-1782248032070",
+        "tag-1782526032478"
+      ],
       "id": "AA594",
       "title": "Robust Control",
       "credits": 3,
@@ -249,15 +439,16 @@
         "ME594",
         "EE594"
       ],
-      "tags": [
-        "tag-1782114197423",
-        "tag-1782248032070",
-        "tag-1782526032478"
-      ],
       "desc": "Basic foundations of linear analysis and control theory, model realization and reduction, balanced realization and truncation, stabilization problem, coprime factorizations, Youla parameterization, matrix inequalities, H-infinity and H2 control, KYP lemma, uncertain systems, robust H2, integral quadratic constraints, linear parameter varying synthesis, applications of robust control.",
       "color": ""
     },
-    "AA503": {
+    {
+      "offerings": {
+        "t-4": {}
+      },
+      "tagIds": [
+        "tag-1782114623744"
+      ],
       "id": "AA503",
       "title": "Continuum Mechnaics",
       "credits": 3,
@@ -266,40 +457,73 @@
       "joint": [
         "ME503"
       ],
-      "tags": [
-        "tag-1782114623744"
-      ],
       "desc": "Reviews concepts of motion, stress, energy for a general continuum; conservation of mass, momentum, and energy; and the second law; constitutive equations for linear/nonlinear elastic, viscous/inviscid fluids, and general materials; and examples/solutions for solid/fluid materials.",
       "color": ""
     },
-    "AA504": {
+    {
+      "offerings": {
+        "t-1": {
+          "meetings": [
+            {
+              "days": [
+                1,
+                3
+              ],
+              "start": 690,
+              "end": 770
+            }
+          ]
+        },
+        "t-4": {}
+      },
+      "tagIds": [
+        "tag-1782114623744",
+        "tag-1782248032070"
+      ],
       "id": "AA504",
       "title": "Compressible Fluid Mechanics",
       "credits": 3,
       "prereqs": [],
       "coreqs": [],
       "joint": [],
-      "tags": [
-        "tag-1782114623744",
-        "tag-1782248032070"
-      ],
       "desc": "Reviews the fundamentals with application to external and internal flows; supersonic flow, 1D and Quasi-1D, steady and unsteady flow, oblique shocks and expansion waves, linearized flow, 2D flow, method of characteristics; and transonic and hypersonic flow.",
       "color": ""
     },
-    "AA506": {
+    {
+      "offerings": {
+        "t-6": {}
+      },
+      "tagIds": [
+        "tag-1782114623744"
+      ],
       "id": "AA506",
       "title": "Votex-Dominated Flows",
       "credits": 3,
       "prereqs": [],
       "coreqs": [],
       "joint": [],
-      "tags": [
-        "tag-1782114623744"
-      ],
       "desc": "Examines the vorticity equation, baroclinic torque, solenoidality, Biot-Savart's formula, diffusion of vorticity, Burger vortex, system of vortices, Kelvin-Helmholtz instability, effects of density, shear, and surface tension on instability, swirling flows, and other special topics.",
       "color": ""
     },
-    "AA507": {
+    {
+      "offerings": {
+        "t-2": {
+          "meetings": [
+            {
+              "days": [
+                3,
+                5
+              ],
+              "start": 870,
+              "end": 950
+            }
+          ]
+        },
+        "t-5": {}
+      },
+      "tagIds": [
+        "tag-1782114623744"
+      ],
       "id": "AA507",
       "title": "Incompressible Fluid Mechanics",
       "credits": 3,
@@ -308,13 +532,16 @@
       "joint": [
         "ME507"
       ],
-      "tags": [
-        "tag-1782114623744"
-      ],
       "desc": "Covers inviscid and viscous imcompressible flows, exact solutions of laminar flows, creeping flows, boundary layers, free-shear flows, vorticity equation, and introduction to vortex dynamics",
       "color": ""
     },
-    "AA508": {
+    {
+      "offerings": {
+        "t-3": {}
+      },
+      "tagIds": [
+        "tag-1782114623744"
+      ],
       "id": "AA508",
       "title": "Turbulence",
       "credits": 3,
@@ -323,54 +550,88 @@
       ],
       "coreqs": [],
       "joint": [],
-      "tags": [
-        "tag-1782114623744"
-      ],
       "desc": "The phenomena of turbulence; transition prediction; Reynolds stresses; turbulent boundary-layer equations. Approximate methods for turbulent boundary layers.",
       "color": ""
     },
-    "AA525": {
+    {
+      "offerings": {},
+      "tagIds": [
+        "tag-1782114623744"
+      ],
       "id": "AA525",
       "title": "Advanced Airbreathing Propulsion",
       "credits": 3,
       "prereqs": [],
       "coreqs": [],
       "joint": [],
-      "tags": [
-        "tag-1782114623744"
-      ],
       "desc": "Reviews the fundamental concepts of advanced airbreathing engines including advanced gas turbines, ramjets, scramjets and variants, detonations engines, flow with chemical energy release, shock dynamics, Chapman-Jouguet, ZND model, and multi-cellular and spinning detonation.",
       "color": ""
     },
-    "AA543": {
+    {
+      "offerings": {
+        "t-3": {},
+        "t-6": {}
+      },
+      "tagIds": [
+        "tag-1782114623744",
+        "tag-1782248032070"
+      ],
       "id": "AA543",
       "title": "Computational Fluid Dynamics of Compressible Flows",
       "credits": 3,
       "prereqs": [],
       "coreqs": [],
       "joint": [],
-      "tags": [
-        "tag-1782114623744",
-        "tag-1782248032070"
-      ],
       "desc": "Examines numerical discretization of the inviscid compressible equations of fluid dynamics; finite-difference and finite-volume methods; time integration, iterative methods, and explicit and implicit algorithms; consistency, stability, error analysis, and properties of numerical schemes, grid generation; and applications to the numerical solution of model equations and the 2D Euler equations. Course overlaps with: A E 524.",
       "color": ""
     },
-    "AA544": {
+    {
+      "offerings": {
+        "t-2": {
+          "meetings": [
+            {
+              "days": [
+                4
+              ],
+              "start": 1080,
+              "end": 1310
+            }
+          ]
+        },
+        "t-5": {}
+      },
+      "tagIds": [
+        "tag-1782114623744",
+        "tag-1782248032070"
+      ],
       "id": "AA544",
       "title": "Computational Fluid Dynamics of Incompressible Flows",
       "credits": 3,
       "prereqs": [],
       "coreqs": [],
       "joint": [],
-      "tags": [
-        "tag-1782114623744",
-        "tag-1782248032070"
-      ],
       "desc": "Examines numerical discretization of the incompressible Navier-Stokes equation; projection method, introduction to turbulence; Reynolds Averaged Navier-Stokes equations; algebraic, one-equation, and two-equation turbulence models; large-eddy simulation; direct numerical simulation; and applications to the numerical solution of laminar and turbulent flows in simple geometries.",
       "color": ""
     },
-    "AA516": {
+    {
+      "offerings": {
+        "t-2": {
+          "meetings": [
+            {
+              "days": [
+                2,
+                4
+              ],
+              "start": 510,
+              "end": 590
+            }
+          ]
+        },
+        "t-5": {}
+      },
+      "tagIds": [
+        "tag-1782114033243"
+      ],
       "id": "AA516",
       "title": "Stability and Control of Flight Vehicles",
       "credits": 3,
@@ -379,402 +640,308 @@
       ],
       "coreqs": [],
       "joint": [],
-      "tags": [
-        "tag-1782114033243"
-      ],
       "desc": "Static and dynamic stability and control of flight vehicles in the atmosphere. Determination of stability derivatives. Effects of stability derivatives on flight characteristics. Flight dynamic model. Responses to control inputs and external disturbances. Handling qualities. Control system components, sensor characteristics. Stability augmentation systems.",
       "color": ""
     },
-    "AMATH561": {
+    {
+      "offerings": {
+        "t-1": {
+          "meetings": [
+            {
+              "days": [
+                1,
+                3,
+                5
+              ],
+              "start": 690,
+              "end": 740
+            }
+          ]
+        },
+        "t-4": {}
+      },
+      "tagIds": [
+        "tag-1782114458350"
+      ],
       "id": "AMATH561",
       "title": "Introduction to Probability and Random Processes",
       "credits": 5,
       "prereqs": [],
       "coreqs": [],
       "joint": [],
-      "tags": [
-        "tag-1782114458350"
-      ],
       "desc": "Introduces concepts in probability and stochastic dynamics needed for mathematical modeling. In addition to the basics of probability, includes martingales, Markov chains, and Chapman-Kolmogorov equations. Introduces concepts in measure theory from an applied mathematics perspective. Emphasis on presenting theories with examples and a variety of computational methods. Prerequisite: either undergraduate coursework in partial differential equations; and undergraduate coursework in probability and statistics, or permission of instructor.",
       "color": ""
     },
-    "AMATH582": {
+    {
+      "offerings": {
+        "t-2": {
+          "meetings": [
+            {
+              "days": [
+                1,
+                3,
+                5
+              ],
+              "start": 510,
+              "end": 560
+            }
+          ]
+        },
+        "t-5": {}
+      },
+      "tagIds": [
+        "tag-1782114458350"
+      ],
       "id": "AMATH582",
       "title": "Computational Methods for Data Analysis",
       "credits": 5,
       "prereqs": [],
       "coreqs": [],
       "joint": [],
-      "tags": [
-        "tag-1782114458350"
-      ],
       "desc": "Exploratory and objective data analysis methods applied to the physical, engineering, and biological sciences. Brief review of statistical methods and their computational implementation for studying time series analysis, spectral analysis, filtering methods, principal component analysis, orthogonal mode decomposition, and image processing and compression. Prerequisite: either familiarity with a scientific programming language and college-level coursework in linear algebra, or permission of instructor.",
       "color": ""
     },
-    "AMATH501": {
+    {
+      "offerings": {
+        "t-1": {
+          "meetings": [
+            {
+              "days": [
+                1,
+                3,
+                5
+              ],
+              "start": 810,
+              "end": 860
+            }
+          ]
+        },
+        "t-4": {}
+      },
+      "tagIds": [],
       "id": "AMATH501",
       "title": "Vector Calculus and Complex Variables",
       "credits": 5,
       "prereqs": [],
       "coreqs": [],
       "joint": [],
-      "tags": [],
       "desc": "Emphasizes acquisition of solution techniques; illustrates ideas with specific example problems arising in science and engineering. Includes applications of vector differential calculus, complex variables; line-surface integrals; integral theorems; and Taylor and Laurent series, and contour integration. Prerequisite: either a course in vector calculus or permission of instructor.",
       "color": ""
     },
-    "AA700": {
+    {
+      "offerings": {
+        "t-1": {},
+        "t-2": {},
+        "t-4": {},
+        "t-5": {},
+        "t-6": {},
+        "t-3": {}
+      },
+      "tagIds": [
+        "tag-1782119477414"
+      ],
       "id": "AA700",
       "title": "Masters Thesis",
       "credits": 0,
       "prereqs": [],
       "coreqs": [],
       "joint": [],
-      "tags": [
-        "tag-1782119477414"
-      ],
       "desc": "",
       "color": ""
     },
-    "AA501": {
+    {
+      "offerings": {
+        "t-3": {}
+      },
+      "tagIds": [
+        "tag-1782114623744"
+      ],
       "id": "AA501",
       "title": "Advanced Gas Dynamics",
       "credits": 3,
       "prereqs": [],
       "coreqs": [],
       "joint": [],
-      "tags": [
-        "tag-1782114623744"
-      ],
       "desc": "Equilibrium kinetic theory; chemical thermodynamics; thermodynamic properties derived from quantum statistical mechanics; reacting gas mixtures; applications to real gas flows and gas dynamics. Offered: Sp, odd years.",
       "color": ""
     },
-    "AA529": {
+    {
+      "offerings": {
+        "t-3": {}
+      },
+      "tagIds": [
+        "tag-1782114623744"
+      ],
       "id": "AA529",
       "title": "Space Propulsion",
       "credits": 3,
       "prereqs": [],
       "coreqs": [],
       "joint": [],
-      "tags": [
-        "tag-1782114623744"
-      ],
       "desc": "Nucleonics, and heat transfer of nuclear-heated rockets. Electrothermal, electromagnetic, and electrostatic thrusters. Power/propulsion systems. Prerequisite: permission. Offered: Sp, odd years.",
       "color": ""
     },
-    "AA310": {
+    {
+      "offerings": {
+        "t-1": {
+          "meetings": [
+            {
+              "days": [
+                1,
+                3
+              ],
+              "start": 870,
+              "end": 980
+            }
+          ]
+        },
+        "t-4": {}
+      },
+      "tagIds": [
+        "tag-1782248032070"
+      ],
       "id": "AA310",
       "title": "Orbital and Space Flight Mechanics",
       "credits": 3,
       "prereqs": [],
       "coreqs": [],
       "joint": [],
-      "tags": [
-        "tag-1782248032070"
-      ],
       "desc": "Newton's law of gravitation. Two-body problem, central force motion, Kepler's laws. Trajectories and conic sections. Position and velocity as functions of time. Orbit determination and coordinate transformations. Rocket dynamics, orbital maneuvers, Hohmann transfer. Interplanetary trajectories, patched conics. Planetary escape and capture. Gravity assist maneuvers.",
       "color": ""
     }
-  },
-  "schedules": {
-    "sched-1788072435004": {
-      "name": "Base Schedule",
-      "lastModified": 1794219992668,
-      "grid": {
-        "AA510": {
-          "t-1": true,
-          "t-4": true
-        },
-        "AA528": {
-          "t-2": true
-        },
-        "AA547": {
-          "t-2": true,
-          "t-5": true
-        },
-        "AA548": {
-          "t-3": true,
-          "t-6": true
-        },
-        "AA549": {
-          "t-3": true
-        },
-        "AA550": {
-          "t-4": true
-        },
-        "AA578": {
-          "t-2": true,
-          "t-5": true
-        },
-        "AA581": {
-          "t-2": true,
-          "t-5": true
-        },
-        "AA583": {
-          "t-1": true,
-          "t-4": true
-        },
-        "AA585": {
-          "t-6": true
-        },
-        "AA593": {
-          "t-6": true
-        },
-        "AA594": {
-          "t-3": true
-        },
-        "AA503": {
-          "t-1": true,
-          "t-4": true
-        },
-        "AA504": {
-          "t-1": true,
-          "t-4": true
-        },
-        "AA506": {
-          "t-6": true
-        },
-        "AA507": {
-          "t-2": true,
-          "t-5": true
-        },
-        "AA508": {
-          "t-3": true
-        },
-        "AA525": {},
-        "AA543": {
-          "t-2": true,
-          "t-5": true
-        },
-        "AA544": {
-          "t-6": true
-        },
-        "AA516": {
-          "t-2": true,
-          "t-5": true
-        },
-        "AMATH561": {
-          "t-1": true,
-          "t-4": true
-        },
-        "AMATH582": {
-          "t-2": true,
-          "t-5": true
-        },
-        "AMATH501": {
-          "t-1": true,
-          "t-4": true
-        },
-        "AA700": {
-          "t-1": false,
-          "t-2": false,
-          "t-3": false,
-          "t-4": false,
-          "t-5": false,
-          "t-6": false
-        },
-        "AA501": {
-          "t-3": true
-        },
-        "AA529": {
-          "t-3": true
-        },
-        "AA310": {
-          "t-1": true,
-          "t-4": true
-        }
-      }
-    },
-    "sched-1794219998980": {
-      "name": "My favorite schedule",
-      "lastModified": 1797561241838,
-      "grid": {
-        "AA510": {
-          "t-1": true,
-          "t-4": false
-        },
-        "AA528": {
-          "t-2": true
-        },
-        "AA547": {
-          "t-2": true,
-          "t-5": true
-        },
-        "AA548": {
-          "t-3": true,
-          "t-6": true
-        },
-        "AA549": {
-          "t-3": true
-        },
-        "AA550": {
-          "t-4": true
-        },
-        "AA578": {
-          "t-2": true,
-          "t-5": true
-        },
-        "AA581": {
-          "t-2": false,
-          "t-5": true
-        },
-        "AA583": {
-          "t-1": true,
-          "t-4": false
-        },
-        "AA585": {
-          "t-6": true
-        },
-        "AA593": {
-          "t-6": true
-        },
-        "AA594": {
-          "t-3": true
-        },
-        "AA503": {
-          "t-1": false,
-          "t-4": true
-        },
-        "AA504": {
-          "t-1": true,
-          "t-4": false
-        },
-        "AA506": {
-          "t-6": true
-        },
-        "AA507": {
-          "t-2": false,
-          "t-5": true
-        },
-        "AA508": {
-          "t-3": true
-        },
-        "AA525": {},
-        "AA543": {
-          "t-2": false,
-          "t-5": true
-        },
-        "AA544": {
-          "t-6": true
-        },
-        "AA516": {
-          "t-2": false,
-          "t-5": true
-        },
-        "AMATH561": {
-          "t-1": false,
-          "t-4": true
-        },
-        "AMATH582": {
-          "t-2": true,
-          "t-5": true
-        },
-        "AMATH501": {
-          "t-1": false,
-          "t-4": true
-        },
-        "AA700": {
-          "t-1": false,
-          "t-2": false,
-          "t-3": false,
-          "t-4": false,
-          "t-5": false,
-          "t-6": false
-        },
-        "AA501": {
-          "t-3": true
-        },
-        "AA529": {
-          "t-3": true
-        },
-        "AA310": {
-          "t-1": false,
-          "t-4": true
-        }
-      }
-    }
-  },
-  "activeScheduleId": "sched-1794219998980",
-  "whitelist": [
-    "AA447",
-    "MATH207",
-    "MATH208"
   ],
-  "tags": [
+  "schedules": [
     {
-      "id": "tag-1782114033243",
-      "name": "Core Courses",
-      "color": "#86efac",
-      "icon": "ph-book-open",
-      "constraints": {
-        "type": "mandatory-all",
-        "metric": "courses",
-        "min": 1,
-        "max": null,
-        "weight": 5
+      "id": "sched-1788072435004",
+      "name": "Base Schedule",
+      "lastModified": 1797851532007,
+      "terms": {
+        "t-1": {
+          "active": [
+            "AA510",
+            "AA583",
+            "AA504",
+            "AMATH561",
+            "AMATH501",
+            "AA310"
+          ]
+        },
+        "t-2": {
+          "active": [
+            "AA528",
+            "AA547",
+            "AA578",
+            "AA507",
+            "AA516",
+            "AMATH582"
+          ]
+        },
+        "t-3": {
+          "active": [
+            "AA548",
+            "AA549",
+            "AA594",
+            "AA501",
+            "AA529",
+            "AA508"
+          ]
+        },
+        "t-4": {
+          "active": [
+            "AA510",
+            "AA550",
+            "AA583",
+            "AA503",
+            "AA504",
+            "AMATH561",
+            "AMATH501",
+            "AA310"
+          ]
+        },
+        "t-5": {
+          "active": [
+            "AA547",
+            "AA578",
+            "AA581",
+            "AA507",
+            "AA516",
+            "AMATH582"
+          ]
+        },
+        "t-6": {
+          "active": [
+            "AA548",
+            "AA585",
+            "AA593",
+            "AA506"
+          ]
+        }
       }
     },
     {
-      "id": "tag-1782114197423",
-      "name": "Selective Courses",
-      "color": "#3b82f6",
-      "icon": "ph-flask",
-      "constraints": {
-        "type": "mandatory-custom",
-        "metric": "courses",
-        "min": 1,
-        "max": null,
-        "weight": 5
-      }
-    },
-    {
-      "id": "tag-1782114458350",
-      "name": "Analytical Courses",
-      "color": "#fca5a5",
-      "icon": "ph-math-operations",
-      "constraints": {
-        "type": "mandatory-all",
-        "metric": "courses",
-        "min": 1,
-        "max": null,
-        "weight": 5
-      }
-    },
-    {
-      "id": "tag-1782114623744",
-      "name": "Breath Courses",
-      "color": "#fde047",
-      "icon": "ph-palette",
-      "constraints": {
-        "type": "mandatory-custom",
-        "metric": "courses",
-        "min": 2,
-        "max": null,
-        "weight": 5
-      }
-    },
-    {
-      "id": "tag-1782119477414",
-      "name": "Thesis Course",
-      "color": "#d8b4fe",
-      "icon": "ph-certificate"
-    },
-    {
-      "id": "tag-1782248032070",
-      "name": "Interested",
-      "color": "#b7a57a",
-      "icon": "ph-bookmark-simple"
-    },
-    {
-      "id": "tag-1782526032478",
-      "name": "Locked In",
-      "color": "#f42b2b",
-      "icon": "ph-lock",
-      "constraints": {
-        "type": "optional",
-        "metric": "courses",
-        "min": 1,
-        "max": null,
-        "weight": 5
+      "id": "sched-1797891185923",
+      "name": "Example Schedule",
+      "lastModified": 1797893251751,
+      "terms": {
+        "t-2": {
+          "active": [
+            "AA528",
+            "AA547",
+            "AA578",
+            "AMATH582"
+          ]
+        },
+        "t-3": {
+          "active": [
+            "AA548",
+            "AA549",
+            "AA594",
+            "AA501",
+            "AA529",
+            "AA508",
+            "AA543"
+          ]
+        },
+        "t-4": {
+          "active": [
+            "AA510",
+            "AA550",
+            "AA503",
+            "AA504",
+            "AMATH561",
+            "AMATH501",
+            "AA583",
+            "AA310"
+          ]
+        },
+        "t-5": {
+          "active": [
+            "AA547",
+            "AA578",
+            "AA581",
+            "AA507",
+            "AA516",
+            "AMATH582",
+            "AA544"
+          ]
+        },
+        "t-6": {
+          "active": [
+            "AA548",
+            "AA585",
+            "AA593",
+            "AA506",
+            "AA543"
+          ]
+        },
+        "t-1": {
+          "active": [
+            "AA504",
+            "AA583",
+            "AA510"
+          ],
+          "locked": true
+        }
       }
     }
   ]

@@ -50,7 +50,7 @@
                 <button data-action="open-export" class="px-2 py-2 text-text-muted hover:text-accent transition" title="Export Curriculum Map">
                     <i class="ph ph-download-simple text-xl"></i>
                 </button>
-                <button data-action="reset-map" class="px-2 py-2 text-text-muted hover:text-danger-main transition" title="Reset Schedule">
+                <button data-action="reset-map" class="px-2 py-2 text-text-muted hover:text-danger-main transition" title="Reset Workspace">
                     <i class="ph ph-arrow-counter-clockwise text-xl"></i>
                 </button>
 
@@ -389,6 +389,7 @@
                 </div>
             </div>
         </div>
+
         <div id="meeting-modal" class="fixed inset-0 bg-black/50  hidden flex items-center justify-center z-50">
             <div class="bg-surface border border-border rounded-xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[90vh]">
                 <div class="px-6 py-4 border-b border-border flex justify-between items-center bg-surface-alt">
@@ -415,6 +416,38 @@
                 </div>
             </div>
         </div>
+
+        <div id="reset-modal" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-50">
+            <div class="bg-surface border border-border rounded-xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col">
+                <div class="px-6 py-4 border-b border-border flex justify-between items-center bg-surface-alt">
+                    <h3 class="font-bold text-title-sm text-text-main">Reset Workspace</h3>
+                    <button data-action="close-modals" class="text-text-muted hover:text-text-main"><i class="ph ph-x text-xl"></i></button>
+                </div>
+                <div class="p-6 space-y-4">
+                    <!-- <p class="text-base text-text-muted">Choose how you want to reset the schedule builder. Your current terms, courses, tags, and saved schedules will be replaced.</p> -->
+                    <div class="space-y-2.5">
+                        <button type="button" data-action="reset-to-example" class="w-full text-left p-3.5 rounded-lg border border-border bg-surface-alt hover:border-accent hover:bg-surface-hover flex items-start gap-3">
+                            <i class="ph ph-book-open text-xl text-accent shrink-0 mt-0.5"></i>
+                            <div>
+                                <div class="font-semibold text-heading text-text-main">Restore Example Schedule</div>
+                                <!-- <div class="text-caption text-text-muted">Restore the example schedule.</div> -->
+                            </div>
+                        </button>
+                        <button type="button" data-action="reset-to-blank" class="w-full text-left p-3.5 rounded-lg border border-border bg-surface-alt hover:border-danger-border hover:bg-surface-hover flex items-start gap-3">
+                            <i class="ph ph-trash text-xl text-danger-main shrink-0 mt-0.5"></i>
+                            <div>
+                                <div class="font-semibold text-heading text-danger-main">Clear Everything</div>
+                                <!-- <div class="text-caption text-text-muted">Clear everything.</div> -->
+                            </div>
+                        </button>
+                    </div>
+                </div>
+                <div class="px-6 py-4 border-t border-border bg-surface-alt flex justify-end">
+                    <button type="button" data-action="close-modals" class="px-4 py-2 border border-border bg-surface text-text-main rounded hover:bg-surface-hover font-medium">Cancel</button>
+                </div>
+            </div>
+        </div>
+
         <div id="generator-sidebar" class="fixed top-0 left-0 h-full w-60 bg-surface border-r border-border shadow-[4px_0_24px_rgba(0,0,0,0.08)] transform -translate-x-full transition-transform duration-300 z-[55] flex flex-col">
             <div id="sidebar-resizer" class="absolute top-0 -right-1 w-2 h-full cursor-col-resize bg-transparent hover:bg-accent-hover transition-colors z-50"></div>
             <div class="px-4 py-3 border-b border-border flex justify-between items-center bg-surface-alt shrink-0">

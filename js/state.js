@@ -3,6 +3,7 @@
  * Manages persistent curriculum state, derived cell/schedule lookups,
  * cross-cutting mutations, and v1 -> v2 hydration.
  */
+import exampleSchedule from '../example_schedule.json';
 
 export const State = {
     schemaVersion: 2,
@@ -187,6 +188,20 @@ export const State = {
         this.pinnedNode = null;
         this.hoveredScheduleId = null;
         this.pinnedScheduleId = null;
+    },
+
+    initExample() {
+        try {
+            if (!exampleSchedule || (!exampleSchedule.terms?.length && !exampleSchedule.courses?.length)) {
+                this.initDefault();
+                return;
+            }
+            // Clone before hydrating so runtime edits never mutate the imported module object
+            this.hydrate(structuredClone(exampleSchedule));
+        } catch (e) {
+            console.error("Failed to load example schedule, falling back to blank default.", e);
+            this.initDefault();
+        }
     },
 
     // --- Cross-Cutting Mutations ---

@@ -25,7 +25,8 @@ export const UIModals = {
             'confirm-modal', 'confirm-title', 'confirm-message', 'confirm-btn',
             'export-modal', 'export-format', 'export-options-container', 'export-ignore-hidden',
             'export-ignore-bank', 'export-include-meta', 'export-meta-label',
-            'meeting-modal', 'meeting-modal-title', 'meeting-modal-subtitle', 'meeting-blocks-list'
+            'meeting-modal', 'meeting-modal-title', 'meeting-modal-subtitle', 'meeting-blocks-list',
+            'reset-modal'
         ];
         this.elements = ids.reduce((acc, id) => {
             const camelKey = id.replace(/-([a-z])/g, (g) => g[1].toUpperCase());
@@ -44,7 +45,8 @@ export const UIModals = {
             this.elements.termModal, this.elements.courseModal,
             this.elements.whitelistModal, this.elements.tagManagerModal,
             this.elements.tagEditorModal, this.elements.confirmModal,
-            this.elements.exportModal, this.elements.meetingModal
+            this.elements.exportModal, this.elements.meetingModal,
+            this.elements.resetModal
         ].forEach(el => { if (el) el.classList.add('hidden'); });
     },
 
@@ -303,5 +305,9 @@ export const UIModals = {
     },
     closeConfirm() {
         this.elements.confirmModal.classList.add('hidden');
-    }
+    },
+    
+    openResetModal() {
+        this.open(this.elements.resetModal);
+    },
 };

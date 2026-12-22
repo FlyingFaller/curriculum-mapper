@@ -91,19 +91,30 @@ export const GridController = {
         else UIModals.showConfirm("Hide Errors", "This will automatically hide unlocked scheduled instances that have missing or incorrectly timed prerequisites. Proceed?", execute);
     },
 
-    resetMap(bypass = false) {
+    _applyReset(initFn) {
+        localStorage.removeItem('curriculumMap');
+        initFn();
+        Storage.save();
+        UIModals.closeAll();
+        UIRenderer.setGeneratorSummary('');
+        UIRenderer.renderGeneratedSchedules();
+        UIRenderer.renderSidebarSchedules();
+        UIRenderer.renderTable();
+    },
+
+    resetMap() {
         if (State.isPreviewMode) return;
-        const execute = () => {
-            localStorage.removeItem('curriculumMap');
-            State.initDefault();
-            Storage.save();
-            UIRenderer.setGeneratorSummary('');
-            UIRenderer.renderGeneratedSchedules();
-            UIRenderer.renderSidebarSchedules();
-            UIRenderer.renderTable();
-        };
-        if (bypass) execute();
-        else UIModals.showConfirm("Reset Map", "Are you sure you want to completely reset the schedule builder?", execute);
+        UIModals.openResetModal();
+    },
+
+    resetToExample() {
+        if (State.isPreviewMode) return;
+        this._applyReset(() => State.initExample());
+    },
+
+    resetToBlank() {
+        if (State.isPreviewMode) return;
+        this._applyReset(() => State.initDefault());
     },
 
     togglePin(courseId, termId) {
